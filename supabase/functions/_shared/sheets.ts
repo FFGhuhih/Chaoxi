@@ -90,6 +90,7 @@ export async function getAnswerKey(category: string, level: string) {
     const col = (needle: string) => headers.findIndex((v) => v.includes(needle));
     const idCol = col("題目ID"), categoryCol = col("專業"), levelCol = col("等級");
     const questionCol = col("題目"), answerCol = col("正確答案"), pointsCol = col("每題分數");
+    const optionCols = ["選項A", "選項B", "選項C", "選項D"].map(col);
     if ([idCol, categoryCol, levelCol, questionCol, answerCol].some((i) => i < 0)) continue;
     const keys = new Map<string, any>();
     for (const row of rows.slice(headerIndex + 1)) {
@@ -107,7 +108,7 @@ export async function getAnswerKey(category: string, level: string) {
         question: String(row[questionCol] || ""),
         correct,
         points: Number.isFinite(points) ? points : 5,
-        options: [4, 5, 6, 7].map((index) => String(row[index] || "")),
+        options: optionCols.map((index) => index < 0 ? "" : String(row[index] || "")),
       });
     }
     if (keys.size) return keys;
