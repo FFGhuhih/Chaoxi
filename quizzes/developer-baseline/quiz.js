@@ -97,7 +97,18 @@
               terms_check:data.termsCheck
             }
           });
-          if(submitError)throw new Error(result?.error||submitError.message||'提交失敗。');
+          if(submitError){
+            let serverMessage='';
+            try{
+              const response=submitError.context;
+              if(response&&typeof response.clone==='function'){
+                const payload=await response.clone().json();
+                serverMessage=payload?.error||'';
+              }
+            }catch{}
+            const detail=serverMessage||result?.error||submitError.message||'提交失敗。';
+            throw new Error(`${data.category} · ${data.rank}：${detail}`);
+          }
           if(result?.error)throw new Error(result.error);
           data.completedAt=new Date().toISOString();
           data.attemptId=result.attempt_id;
