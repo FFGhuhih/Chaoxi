@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理面板 | 潮汐工作室</title>
+<link rel="stylesheet" href="../styles.css?v=admin-1">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="../index.html"><img src="../assets/tide-mark.png" alt="工作室標誌"><span>潮汐工作室<small>CHAOXI STUDIO</small></span></a><nav class="nav"><a href="../quizzes/index.html">測驗目錄</a><button class="login-pill" id="loginOpen">登入</button></nav></header>
+<main class="wrap admin-page">
+  <section class="page-head"><div class="eyebrow">CHAOXI STUDIO · ADMIN</div><h1>管理面板</h1><p id="adminStatus">正在確認管理權限…</p></section>
+  <section class="admin-content hidden" id="adminContent">
+    <div class="admin-section-head"><h2>使用者</h2><span id="userCount"></span></div>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Discord ID</th><th>帳號名稱</th><th>權限</th><th>最近登入</th><th id="roleHeader">管理</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+    <div class="admin-section-head"><h2>測驗結果</h2><span id="attemptCount"></span></div>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>提交時間</th><th>Discord ID</th><th>帳號名稱</th><th>專業</th><th>等級</th><th>答對</th><th>分數</th><th>試算表同步</th><th></th></tr></thead><tbody id="attemptsBody"></tbody></table></div>
+  </section>
+</main>
+<div class="modal-backdrop hidden" id="attemptModal"><div class="modal admin-modal"><button class="close" id="attemptClose" aria-label="關閉">×</button><h2 id="attemptHeading">作答明細</h2><div id="attemptDetail"></div></div></div>
+<footer class="site-footer"><a href="../index.html">潮汐工作室</a><span>管理權限僅限 Owner 與 Admin</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../common.js?v=admin-1"></script>
+<script src="admin.js?v=admin-1"></script>
+</body></html>
