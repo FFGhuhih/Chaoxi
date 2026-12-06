@@ -20,12 +20,38 @@ function publishAuthState(user){
   syncLoginButton();
   document.dispatchEvent(new CustomEvent('chaoxi-auth-changed',{detail:{user:user||null}}));
 }
+function getDiscordAccount(user){
+  const identity=user?.identities?.find(item=>item.provider==='discord');
+  const data=identity?.identity_data||user?.user_metadata||{};
+  const name=data.global_name||data.username||data.preferred_username||data.full_name||data.name||'Discord 使用者';
+  const id=identity?.provider_id||data.sub||data.id||'尚未取得';
+  return {name:String(name),id:String(id)};
+}
 function syncLoginButton(){
   const button=$('#loginOpen');
   if(!button)return;
-  const signedIn=Boolean(window.chaoxiAuthUser);
+  const user=window.chaoxiAuthUser;
+  const signedIn=Boolean(user);
   button.textContent=signedIn?'登出':'登入';
   button.setAttribute('aria-label',signedIn?'登出工作室帳號':'登入工作室帳號');
+  let info=$('#accountInfo');
+  if(!signedIn){info?.remove();return}
+  if(!info){
+    info=document.createElement('span');
+    info.id='accountInfo';
+    info.className='account-meta';
+    info.setAttribute('aria-label','已登入的 Discord 帳號');
+    const nameNode=document.createElement('span');
+    nameNode.className='account-name';
+    const idNode=document.createElement('span');
+    idNode.className='account-id';
+    info.append(nameNode,idNode);
+    button.parentElement?.insertBefore(info,button);
+  }
+  const account=getDiscordAccount(user);
+  info.querySelector('.account-name').textContent=account.name;
+  info.querySelector('.account-id').textContent='ID '+account.id;
+  info.title=account.name+' · Discord ID '+account.id;
 }
 
 function initScrollReveal(){
