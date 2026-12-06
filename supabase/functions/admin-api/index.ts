@@ -11,6 +11,25 @@ Deno.serve(async (req: Request) => {
 
     if (action === "myRole") return json({ role });
 
+    if (action === "quizStatus") {
+      const opensAt = "2026-12-11T10:00:00.000Z";
+      const { data: latest, error } = await adminDb.from("quiz_attempts")
+        .select("submitted_at").eq("user_id", caller.user.id)
+        .order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      const openTime = new Date(opensAt).getTime();
+      const cooldownTime = latest ? new Date(latest.submitted_at).getTime() + 24 * 60 * 60 * 1000 : 0;
+      const bypassOpen = role === "admin" || role === "owner";
+      const nextAllowed = Math.max(bypassOpen ? 0 : openTime, cooldownTime);
+      const now = Date.now();
+      return json({
+        role, opens_at: opensAt,
+        next_available_at: nextAllowed > now ? new Date(nextAllowed).toISOString() : null,
+        can_start: now >= nextAllowed,
+        block_reason: now < cooldownTime ? "cooldown" : (!bypassOpen && now < openTime ? "not_open" : null),
+      });
+    }
+
     if (action === "myAttempt") {
       const attemptId = String(body.attempt_id || "");
       if (!attemptId) return json({ error: "缺少測驗紀錄 ID。" }, 400);
@@ -36,7 +55,7 @@ Deno.serve(async (req: Request) => {
           .order("last_seen_at", { ascending: false })
           .limit(1000),
         adminDb.from("quiz_attempts")
-          .select("id,discord_id,display_name,category,level,correct_count,total_questions,score,submitted_at,sheet_synced")
+          .select("id,discord_id,display_name,category,level,correct_count,total_questions,score,submitted_at,sheet_synced,violation_count")
           .order("submitted_at", { ascending: false })
           .limit(1000),
       ]);
