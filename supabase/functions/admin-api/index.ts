@@ -1,0 +1,87 @@
+import { adminDb, corsHeaders, getCaller, isOwner, json, syncProfile } from "../_shared/core.ts";
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const caller = await getCaller(req);
+    const role = await syncProfile(caller);
+    const body = await req.json();
+    const action = String(body.action || "myRole");
+
+    if (action === "myRole") return json({ role });
+
+    if (action === "myAttempt") {
+      const attemptId = String(body.attempt_id || "");
+      if (!attemptId) return json({ error: "缺少測驗紀錄 ID。" }, 400);
+      const { data, error } = await adminDb
+        .from("quiz_attempts")
+        .select("id,category,level,correct_count,total_questions,score,submitted_at,sheet_synced")
+        .eq("id", attemptId)
+        .eq("user_id", caller.user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "找不到這筆作答結果。" }, 404);
+      return json({ role, attempt: data });
+    }
+
+    if (role !== "owner" && role !== "admin") {
+      return json({ error: "此頁面只開放給 Owner 與 Admin。" }, 403);
+    }
+
+    if (action === "dashboard") {
+      const [usersResult, attemptsResult] = await Promise.all([
+        adminDb.from("studio_profiles")
+          .select("discord_id,display_name,role,created_at,last_seen_at")
+          .order("last_seen_at", { ascending: false })
+          .limit(1000),
+        adminDb.from("quiz_attempts")
+          .select("id,discord_id,display_name,category,level,correct_count,total_questions,score,submitted_at,sheet_synced")
+          .order("submitted_at", { ascending: false })
+          .limit(1000),
+      ]);
+      if (usersResult.error) throw usersResult.error;
+      if (attemptsResult.error) throw attemptsResult.error;
+      return json({ role, users: usersResult.data || [], attempts: attemptsResult.data || [] });
+    }
+
+    if (action === "attemptDetails") {
+      const attemptId = String(body.attempt_id || "");
+      if (!attemptId) return json({ error: "缺少測驗紀錄 ID。" }, 400);
+      const [attemptResult, answersResult] = await Promise.all([
+        adminDb.from("quiz_attempts").select("*").eq("id", attemptId).maybeSingle(),
+        adminDb.from("quiz_answers")
+          .select("question_id,question_text,selected_answer,correct_answer,is_correct,points_earned,points_possible")
+          .eq("attempt_id", attemptId)
+          .order("id", { ascending: true }),
+      ]);
+      if (attemptResult.error) throw attemptResult.error;
+      if (answersResult.error) throw answersResult.error;
+      if (!attemptResult.data) return json({ error: "找不到這筆測驗紀錄。" }, 404);
+      return json({ role, attempt: attemptResult.data, answers: answersResult.data || [] });
+    }
+
+    if (action === "setAdmin") {
+      if (!isOwner(caller.discordId)) return json({ error: "只有 Owner 可以調整 Admin 權限。" }, 403);
+      const discordId = String(body.discord_id || "").trim();
+      const enabled = body.enabled === true;
+      if (!discordId || discordId === "1091014946554400829") {
+        return json({ error: "不能變更 Owner 權限。" }, 400);
+      }
+      const { data: profile, error: profileError } = await adminDb
+        .from("studio_profiles").select("user_id,discord_id").eq("discord_id", discordId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) return json({ error: "此使用者尚未登入網站，無法授權。" }, 404);
+      const { error } = await adminDb.from("studio_profiles")
+        .update({ role: enabled ? "admin" : "user" })
+        .eq("user_id", profile.user_id);
+      if (error) throw error;
+      return json({ role, discord_id: discordId, updated_role: enabled ? "admin" : "user" });
+    }
+
+    return json({ error: "未知管理操作。" }, 400);
+  } catch (err) {
+    console.error("admin-api:", err);
+    return json({ error: err instanceof Error ? err.message : "管理操作失敗。" }, 500);
+  }
+});
