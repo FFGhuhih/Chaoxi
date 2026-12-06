@@ -1,17 +1,81 @@
 const $ = selector => document.querySelector(selector);
 const loginModal = $('#loginModal');
-function toast(message){const el=document.createElement('div');el.className='toast';el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),4200)}
+const SITE_URL = 'https://ffghuhih.github.io/Chaoxi/';
+const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
+const authClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+window.chaoxiSupabase = authClient;
+window.chaoxiAuthUser = null;
+
+function toast(message){
+  const el=document.createElement('div');
+  el.className='toast';
+  el.textContent=message;
+  document.body.append(el);
+  setTimeout(()=>el.remove(),4200);
+}
 function openLogin(){loginModal?.classList.remove('hidden')}
-const authKey='chaoxi-demo-login';
-function syncLoginButton(){const button=$('#loginOpen');if(!button)return;const provider=localStorage.getItem(authKey);button.textContent=provider?'登出':'登入';button.setAttribute('aria-label',provider?'登出工作室帳號':'登入工作室帳號')}
+function publishAuthState(user){
+  window.chaoxiAuthUser=user||null;
+  syncLoginButton();
+  document.dispatchEvent(new CustomEvent('chaoxi-auth-changed',{detail:{user:user||null}}));
+}
+function syncLoginButton(){
+  const button=$('#loginOpen');
+  if(!button)return;
+  const signedIn=Boolean(window.chaoxiAuthUser);
+  button.textContent=signedIn?'登出':'登入';
+  button.setAttribute('aria-label',signedIn?'登出工作室帳號':'登入工作室帳號');
+}
+localStorage.removeItem('chaoxi-demo-login');
 syncLoginButton();
-$('#loginOpen')?.addEventListener('click',()=>{if(localStorage.getItem(authKey)){localStorage.removeItem(authKey);syncLoginButton();document.dispatchEvent(new CustomEvent('chaoxi-auth-changed'));toast('已登出工作室帳號。')}else openLogin()});
+
+if(authClient){
+  authClient.auth.onAuthStateChange((_event,session)=>publishAuthState(session?.user||null));
+  authClient.auth.getSession().then(({data,error})=>{
+    if(error)toast('讀取登入狀態失敗，請重新整理頁面。');
+    publishAuthState(data?.session?.user||null);
+  });
+}else{
+  console.error('Supabase JS client did not load.');
+}
+
+$('#loginOpen')?.addEventListener('click',async()=>{
+  if(window.chaoxiAuthUser){
+    const {error}=await authClient.auth.signOut();
+    if(error)toast('登出失敗，請稍後再試。');
+    else toast('已登出工作室帳號。');
+  }else openLogin();
+});
 $('#heroLogin')?.addEventListener('click',openLogin);
-$('#closeModal')?.addEventListener('click',()=>loginModal.classList.add('hidden'));
+$('#closeModal')?.addEventListener('click',()=>loginModal?.classList.add('hidden'));
 loginModal?.addEventListener('click',e=>{if(e.target===loginModal)loginModal.classList.add('hidden')});
-document.querySelectorAll('.provider').forEach(button=>button.addEventListener('click',()=>{localStorage.setItem(authKey,button.dataset.provider);syncLoginButton();loginModal?.classList.add('hidden');document.dispatchEvent(new CustomEvent('chaoxi-auth-changed'));toast(`已進入 ${button.dataset.provider} 登入預覽。正式登入仍需連接 OAuth。`)}));
+
+document.querySelectorAll('.provider').forEach(button=>button.addEventListener('click',async()=>{
+  const provider=button.dataset.provider;
+  if(provider==='Roblox'){
+    toast('Roblox 登入尚未設定，請先使用 Discord 登入。');
+    return;
+  }
+  if(!authClient){
+    toast('登入服務尚未載入，請重新整理後再試。');
+    return;
+  }
+  button.disabled=true;
+  const {error}=await authClient.auth.signInWithOAuth({
+    provider:'discord',
+    options:{redirectTo:SITE_URL,scopes:'identify'}
+  });
+  button.disabled=false;
+  if(error)toast('Discord 登入啟動失敗：'+error.message);
+}));
+
 const cookie=$('#cookie');
 if(cookie&&!localStorage.getItem('chaoxi-cookie-choice'))cookie.classList.remove('hidden');
-function saveCookieChoice(value){localStorage.setItem('chaoxi-cookie-choice',value);document.cookie=`chaoxi-cookie=${value}; Max-Age=31536000; Path=/; SameSite=Lax; Secure`;cookie?.classList.add('hidden')}
+function saveCookieChoice(value){
+  localStorage.setItem('chaoxi-cookie-choice',value);
+  document.cookie=`chaoxi-cookie=${value}; Max-Age=31536000; Path=/; SameSite=Lax; Secure`;
+  cookie?.classList.add('hidden');
+}
 $('#acceptCookie')?.addEventListener('click',()=>saveCookieChoice('accepted'));
 $('#declineCookie')?.addEventListener('click',()=>saveCookieChoice('declined'));
