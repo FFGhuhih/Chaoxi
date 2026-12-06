@@ -8,7 +8,7 @@
   ['email','robloxId','discordId','examCode'].forEach(key=>delete data[key]);
   const oldSubmission=localStorage.getItem('chaoxi-baseline-submission');
   if(oldSubmission){try{const previous=JSON.parse(oldSubmission);['email','robloxId','discordId','examCode'].forEach(key=>delete previous[key]);localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(previous))}catch{localStorage.removeItem('chaoxi-baseline-submission')}}
-  let stage=localStorage.getItem('chaoxi-demo-login')?'category':'login-required', questionSet=[], questionIndex=0;
+  let stage=window.chaoxiAuthUser?'category':'login-required', questionSet=[], questionIndex=0;
   const backStack=[];
   document.querySelector('#examRules').textContent=D.rules;
 
@@ -54,6 +54,6 @@
   }
 
   function goBack(){const prev=backStack.pop();if(!prev){stage='category'}else{stage=prev.stage;questionIndex=prev.questionIndex}render()}
-  document.addEventListener('chaoxi-auth-changed',()=>{if(localStorage.getItem('chaoxi-demo-login')){if(stage==='login-required'){stage='category';render()}}else{stage='login-required';render()}});
+  document.addEventListener('chaoxi-auth-changed',event=>{if(event.detail?.user){if(stage==='login-required'){stage='category';render()}}else{stage='login-required';render()}});
   render();
 })();
