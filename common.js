@@ -130,11 +130,6 @@ $('#closeModal')?.addEventListener('click',()=>loginModal?.classList.add('hidden
 loginModal?.addEventListener('click',e=>{if(e.target===loginModal)loginModal.classList.add('hidden')});
 
 document.querySelectorAll('.provider').forEach(button=>button.addEventListener('click',async()=>{
-  const provider=button.dataset.provider;
-  if(provider==='Roblox'){
-    toast('Roblox 登入尚未設定，請先使用 Discord 登入。');
-    return;
-  }
   if(!authClient){
     toast('登入服務尚未載入，請重新整理後再試。');
     return;
