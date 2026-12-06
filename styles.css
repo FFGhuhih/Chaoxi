@@ -22,3 +22,9 @@ h1,h2,h3,p{margin-top:0}h1,h2,h3{font-weight:400}.primary{display:inline-flex;al
 .catalog-card:hover,.directory-aside:hover,.featured-test:hover{transform:translateY(-5px);box-shadow:0 20px 52px #0004}
 .primary:active,.login-pill:active,.provider:active{transform:translateY(1px) scale(.985)}
 @media(prefers-reduced-motion:reduce){.reveal,.reveal--left,.reveal--right,.reveal.is-visible{opacity:1!important;transform:none!important;transition:none!important;will-change:auto!important}}
+
+/* Signed-in Discord account label */
+.account-meta{display:flex;flex-direction:column;justify-content:center;gap:3px;max-width:220px;min-width:0;line-height:1.25}
+.account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-size:11px}
+.account-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#93a3a8;font:9px var(--mono);letter-spacing:.02em;user-select:text}
+@media(max-width:620px){.account-meta{max-width:108px}.account-name{font-size:9px}.account-id{font-size:7px}.nav{gap:10px}}
