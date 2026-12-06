@@ -27,6 +27,30 @@ function syncLoginButton(){
   button.textContent=signedIn?'登出':'登入';
   button.setAttribute('aria-label',signedIn?'登出工作室帳號':'登入工作室帳號');
 }
+
+function initScrollReveal(){
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const targets=document.querySelectorAll(
+    'main > .hero .hero-copy, main > .hero .hero-art, main > .featured-test, main > .section, main > .page-head, main .catalog-card, main .directory-aside, main .exam-panel, main .result-panel'
+  );
+  if(!('IntersectionObserver' in window)){targets.forEach(el=>el.classList.add('is-visible'));return}
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  },{threshold:.12,rootMargin:'0px 0px -7% 0px'});
+  targets.forEach((el,index)=>{
+    el.classList.add('reveal');
+    if(el.matches('.hero-copy,.catalog-card,.exam-panel'))el.classList.add('reveal--left');
+    if(el.matches('.hero-art,.directory-aside'))el.classList.add('reveal--right');
+    el.style.setProperty('--reveal-delay',`${(index%4)*100}ms`);
+    observer.observe(el);
+  });
+}
+initScrollReveal();
 localStorage.removeItem('chaoxi-demo-login');
 syncLoginButton();
 
