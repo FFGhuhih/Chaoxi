@@ -28,3 +28,7 @@ h1,h2,h3,p{margin-top:0}h1,h2,h3{font-weight:400}.primary{display:inline-flex;al
 .account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-size:11px}
 .account-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#93a3a8;font:9px var(--mono);letter-spacing:.02em;user-select:text}
 @media(max-width:620px){.account-meta{max-width:108px}.account-name{font-size:9px}.account-id{font-size:7px}.nav{gap:10px}}
+
+.account-meta{flex:0 0 auto}
+.account-id{font-size:10px;letter-spacing:0;overflow:visible;text-overflow:clip}
+@media(max-width:620px){.account-meta{max-width:148px}.account-id{font-size:8px}}
