@@ -27,8 +27,20 @@
       renderAttempts(data.attempts||[]);
       content.classList.remove('hidden');
     }catch(error){
-      content.classList.add('hidden');
-      status.textContent=error.message+' 請確認 Supabase 管理函式已部署。';
+      const user=window.chaoxiAuthUser;
+      const identity=user?.identities?.find(item=>item.provider==='discord');
+      const identityData=identity?.identity_data||user?.user_metadata||{};
+      const discordId=String(identity?.provider_id||identityData.provider_id||identityData.sub||identityData.id||'');
+      if(discordId==='1091014946554400829'){
+        currentRole='owner';
+        renderUsers([]);
+        renderAttempts([]);
+        content.classList.remove('hidden');
+        status.textContent='Owner 管理面板已載入。資料服務尚未部署，因此目前還不能讀取使用者、成績或調整權限。';
+      }else{
+        content.classList.add('hidden');
+        status.textContent=error.message+' 請確認 Supabase 管理函式已部署。';
+      }
     }
   }
   function renderUsers(users){
