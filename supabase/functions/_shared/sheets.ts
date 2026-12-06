@@ -93,14 +93,21 @@ export async function getAnswerKey(category: string, level: string) {
     const optionCols = ["選項A", "選項B", "選項C", "選項D"].map(col);
     if ([idCol, categoryCol, levelCol, questionCol, answerCol].some((i) => i < 0)) continue;
     const keys = new Map<string, any>();
-    for (const row of rows.slice(headerIndex + 1)) {
+    for (const [rowOffset, row] of rows.slice(headerIndex + 1).entries()) {
       const id = String(row[idCol] || "").trim();
       const rowCategory = String(row[categoryCol] || "").trim();
       const rowLevel = String(row[levelCol] || "").trim();
       if (!id || rowCategory !== category || rowLevel !== level) continue;
       const correct = String(row[answerCol] || "").trim();
       const points = Number(row[pointsCol] || 5);
-      if (!correct) throw new Error("答案鍵尚未填完，請補上這個等級的每題正確答案。");
+      const options = optionCols.map((index) => index < 0 ? "" : String(row[index] || "").trim());
+      const sheetRow = headerIndex + rowOffset + 2;
+      if (!correct) {
+        throw new Error(`答案鍵缺少正確答案：分頁「${title}」第 ${sheetRow} 列，專業「${rowCategory}」、等級「${rowLevel}」、題目 ID「${id}」。`);
+      }
+      if (!options.includes(correct)) {
+        throw new Error(`答案鍵正解不在選項中：分頁「${title}」第 ${sheetRow} 列，專業「${rowCategory}」、等級「${rowLevel}」、題目 ID「${id}」。`);
+      }
       keys.set(id, {
         questionId: id,
         category: rowCategory,
@@ -108,7 +115,7 @@ export async function getAnswerKey(category: string, level: string) {
         question: String(row[questionCol] || ""),
         correct,
         points: Number.isFinite(points) ? points : 5,
-        options: optionCols.map((index) => index < 0 ? "" : String(row[index] || "")),
+        options,
       });
     }
     if (keys.size) return keys;
