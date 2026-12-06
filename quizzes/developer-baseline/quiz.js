@@ -69,7 +69,51 @@
     if(stage==='agreement'){
       panel.innerHTML=`<div class="exam-meta"><span>閱讀指南與協議</span><span>最後確認</span></div><div class="step-bar"><span style="width:94%"></span></div><h2>指南與協議</h2><div class="policy-block">${escapeHtml(D.agreement)}</div><p class="exam-note">協議提醒：依表單說明，倒數第二題請選擇「其他」並填寫「不同意」；最後一題末尾加上「同意」。</p><h3 class="exam-question">你是否同意我們發配任務?(可自行申請任務)</h3>${choiceMarkup('taskConsent',['同意','不同意','其他'],data.taskConsent)}<label class="form-field" id="otherWrap" style="margin-top:10px;${data.taskConsent==='其他'?'':'display:none'}">其他內容<input class="other-entry" id="otherConsent" value="${escapeAttr(data.otherConsent||'')}" placeholder="請輸入"></label><h3 class="exam-question">你是否了解並接受以上條款/規則?</h3><label class="form-field"><input id="termsCheck" type="text" value="${escapeAttr(data.termsCheck||'')}" placeholder="請依表單要求填寫閱讀檢查文字" required></label>${controls('返回','提交測驗　→')}`;
       panel.querySelectorAll('input[name="taskConsent"]').forEach(input=>input.addEventListener('change',()=>{data.taskConsent=input.value;panel.querySelector('#otherWrap').style.display=input.value==='其他'?'grid':'none'}));
-      wireControls(()=>{data.taskConsent=selectedValue('taskConsent');data.otherConsent=panel.querySelector('#otherConsent')?.value.trim()||'';data.termsCheck=panel.querySelector('#termsCheck').value.trim();if(!data.taskConsent){error('請回答是否同意任務分配。');return}if(data.taskConsent==='其他'&&!data.otherConsent){error('請填寫「其他」內容。');return}if(!data.termsCheck){error('請完成最後的閱讀檢查。');return}data.completedAt=new Date().toISOString();localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(data));localStorage.removeItem('chaoxi-baseline-draft');document.cookie='chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax; Secure';location.href='result.html'});return;
+      wireControls(async()=>{
+        data.taskConsent=selectedValue('taskConsent');
+        data.otherConsent=panel.querySelector('#otherConsent')?.value.trim()||'';
+        data.termsCheck=panel.querySelector('#termsCheck').value.trim();
+        if(!data.taskConsent){error('請回答是否同意任務分配。');return}
+        if(data.taskConsent==='其他'&&!data.otherConsent){error('請填寫「其他」內容。');return}
+        if(!data.termsCheck){error('請完成最後的閱讀檢查。');return}
+        const submitButton=panel.querySelector('#nextButton');
+        submitButton.disabled=true;
+        submitButton.textContent='正在評分與儲存…';
+        error('');
+        try{
+          const client=window.chaoxiSupabase;
+          if(!client||!window.chaoxiAuthUser)throw new Error('登入狀態已失效，請重新登入。');
+          const submittedAnswers=questionSet.map(question=>{
+            const question_id=questionId(question);
+            return {question_id,question_text:question[0],selected_answer:data.answers[question_id]||''};
+          });
+          const {data:result,error:submitError}=await client.functions.invoke('submit-quiz',{
+            body:{
+              category:data.category,
+              level:data.rank,
+              answers:submittedAnswers,
+              task_consent:data.taskConsent,
+              other_consent:data.otherConsent,
+              terms_check:data.termsCheck
+            }
+          });
+          if(submitError)throw new Error(result?.error||submitError.message||'提交失敗。');
+          if(result?.error)throw new Error(result.error);
+          data.completedAt=new Date().toISOString();
+          data.attemptId=result.attempt_id;
+          data.score=result.score;
+          data.correctCount=result.correct_count;
+          data.sheetSynced=result.sheet_synced;
+          localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(data));
+          localStorage.removeItem('chaoxi-baseline-draft');
+          document.cookie='chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax; Secure';
+          location.href='result.html';
+        }catch(err){
+          error(err.message||'提交失敗，請稍後再試。');
+          submitButton.disabled=false;
+          submitButton.textContent='提交測驗　→';
+        }
+      });return;
     }
   }
 
