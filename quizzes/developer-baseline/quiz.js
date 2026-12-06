@@ -142,7 +142,7 @@
     const warning=document.querySelector('#integrityWarning');
     if(warning){warning.textContent=`警告：偵測到「${trigger}」。本次測驗已記錄 ${data.integrityEvents.length} 次，管理員可查看觸發位置。`;warning.classList.remove('hidden');clearTimeout(warning._hideTimer);warning._hideTimer=setTimeout(()=>warning.classList.add('hidden'),7000)}
   }
-  window.addEventListener('pointerleave',event=>{if(event.relatedTarget===null)recordIntegrityEvent('滑鼠移出測驗頁')});
+  document.documentElement.addEventListener('pointerleave',event=>{if(event.relatedTarget===null)recordIntegrityEvent('滑鼠移出測驗頁')});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')recordIntegrityEvent('切換頁面／分頁隱藏')});
   document.addEventListener('chaoxi-auth-changed',event=>{if(event.detail?.user){if(stage==='login-required'){stage='category';render()}}else{stage='login-required';render()}});
   render();
