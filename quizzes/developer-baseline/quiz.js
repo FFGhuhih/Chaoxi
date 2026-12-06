@@ -24,6 +24,7 @@
     return `${data.category}-${data.rank}-${(hash>>>0).toString(36)}`;
   }
   function startQuestions(items){
+    if(!Array.isArray(data.integrityEvents))data.integrityEvents=[];
     questionSet=shuffle(items);
     questionIndex=0;
     if(!data.choiceOrders)data.choiceOrders={};
@@ -54,7 +55,7 @@
     if(stage==='rank'){
       const c=D.categories[data.categoryIndex];const qno=[6,7,38,39,40,41,42,43,44,45,46][data.categoryIndex];
       panel.innerHTML=`<div class="exam-meta"><span>${escapeHtml(c[1])}</span><span>專業等級</span></div><div class="step-bar"><span style="width:16%"></span></div><h2>${escapeHtml(c[1])}<br><small>${escapeHtml(c[2])}</small></h2><p class="exam-note">${escapeHtml(D.reminder).replace(/\n/g,'<br>')}</p><div style="height:14px"></div>${choiceMarkup('rank',levels,data.rank)}${controls('上一步','開始作答　→')}`;
-      wireControls(()=>{const value=selectedValue('rank');if(!value){error('請選擇階級。');return}if(data.rank&&data.rank!==value){data.answers={};data.choiceOrders={}}data.rank=value;if(data.category==='建模(Blender)'&&value==='B:基礎'){startQuestions(D.basicQuestions)}else if(data.category==='建模(Blender)'&&value==='A:了解'){startQuestions([...D.awareQuestions,...(D.skillBanks?.['建模(Blender)']?.['A:了解']||[])])}else{const items=D.skillBanks?.[data.category]?.[value]||[];if(items.length)startQuestions(items);else move('agreement')}});return;
+      wireControls(async()=>{const value=selectedValue('rank');if(!value){error('請選擇階級。');return}const button=panel.querySelector('#nextButton');button.disabled=true;error('正在確認測驗開放與重考資格…');try{const client=window.chaoxiSupabase;if(!client||!window.chaoxiAuthUser)throw new Error('請先登入 Discord 帳號。');const {data:gate,error:gateError}=await client.functions.invoke('admin-api',{body:{action:'quizStatus'}});if(gateError||gate?.error)throw new Error(gate?.error||gateError?.message||'無法確認測驗資格。');if(!gate.can_start){const when=gate.next_available_at?new Date(gate.next_available_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'開放時間';error(gate.block_reason==='cooldown'?`完成測驗後 24 小時內不能重考，可於 ${when} 再次作答。`:'測驗將於 2026/12/11 18:00（UTC+8）開放；Admin 與 Owner 可提前開始。');return}if(data.rank&&data.rank!==value){data.answers={};data.choiceOrders={}}data.rank=value;if(data.category==='建模(Blender)'&&value==='B:基礎'){startQuestions(D.basicQuestions)}else if(data.category==='建模(Blender)'&&value==='A:了解'){startQuestions([...D.awareQuestions,...(D.skillBanks?.['建模(Blender)']?.['A:了解']||[])])}else{const items=D.skillBanks?.[data.category]?.[value]||[];if(items.length)startQuestions(items);else move('agreement')}}catch(err){error(err.message||'無法確認測驗資格。')}finally{if(panel.querySelector('#nextButton'))panel.querySelector('#nextButton').disabled=false}});return;
     }
     if(stage==='question'){
       const q=questionSet[questionIndex];
@@ -94,7 +95,8 @@
               answers:submittedAnswers,
               task_consent:data.taskConsent,
               other_consent:data.otherConsent,
-              terms_check:data.termsCheck
+              terms_check:data.termsCheck,
+              integrity_events:Array.isArray(data.integrityEvents)?data.integrityEvents.slice(0,200):[]
             }
           });
           if(submitError){
@@ -129,6 +131,19 @@
   }
 
   function goBack(){const prev=backStack.pop();if(!prev){stage='category'}else{stage=prev.stage;questionIndex=prev.questionIndex}render()}
+  let lastPointerLeave=0,lastPageHidden=0;
+  function recordIntegrityEvent(trigger){
+    if(stage!=='question'&&stage!=='agreement')return;
+    const now=Date.now();
+    if(trigger==='滑鼠移出測驗頁'){if(now-lastPointerLeave<1200)return;lastPointerLeave=now}else{if(now-lastPageHidden<1200)return;lastPageHidden=now}
+    if(!Array.isArray(data.integrityEvents))data.integrityEvents=[];
+    data.integrityEvents.push({trigger,triggered_at:new Date(now).toISOString(),stage,question_number:stage==='question'?questionIndex+1:null});
+    saveDraft();
+    const warning=document.querySelector('#integrityWarning');
+    if(warning){warning.textContent=`警告：偵測到「${trigger}」。本次測驗已記錄 ${data.integrityEvents.length} 次，管理員可查看觸發位置。`;warning.classList.remove('hidden');clearTimeout(warning._hideTimer);warning._hideTimer=setTimeout(()=>warning.classList.add('hidden'),7000)}
+  }
+  window.addEventListener('pointerleave',event=>{if(event.relatedTarget===null)recordIntegrityEvent('滑鼠移出測驗頁')});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')recordIntegrityEvent('切換頁面／分頁隱藏')});
   document.addEventListener('chaoxi-auth-changed',event=>{if(event.detail?.user){if(stage==='login-required'){stage='category';render()}}else{stage='login-required';render()}});
   render();
 })();
