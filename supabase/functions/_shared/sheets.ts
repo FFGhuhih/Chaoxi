@@ -89,7 +89,7 @@ export async function getAnswerKey(category: string, level: string) {
     const headers = rows[headerIndex].map((v) => String(v || ""));
     const col = (needle: string) => headers.findIndex((v) => v.includes(needle));
     const idCol = col("題目ID"), categoryCol = col("專業"), levelCol = col("等級");
-    const questionCol = headers.findIndex((v) => v.includes("題目") && !v.replace(/\\s/g, "").includes("題目ID"));
+    const questionCol = headers.findIndex((v) => v.includes("題目") && !v.replace(/\s/g, "").includes("題目ID"));
     const answerCol = col("正確答案"), pointsCol = col("每題分數");
     const optionCols = ["選項A", "選項B", "選項C", "選項D"].map(col);
     if ([idCol, categoryCol, levelCol, questionCol, answerCol].some((i) => i < 0)) continue;
