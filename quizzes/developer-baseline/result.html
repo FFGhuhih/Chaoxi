@@ -1,16 +1,29 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>測驗結果 | 潮汐工作室</title><link rel="stylesheet" href="../../styles.css?v=admin-1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>測驗結果 | 潮汐工作室</title><link rel="stylesheet" href="../../styles.css?v=backend-1"></head>
 <body>
   <header class="site-header"><a class="brand" href="../../index.html"><img src="../../assets/tide-mark.png" alt="工作室標誌"><span>潮汐工作室<small>CHAOXI STUDIO</small></span></a><nav class="nav"><a href="../index.html">測驗目錄</a><button class="login-pill" id="loginOpen">登入</button></nav></header>
-  <main class="wrap quiz-main"><div class="eyebrow">SL DEVELOPER BASELINE</div><section class="page-head"><h1>作答摘要</h1><p>依照你提供的表單範例整理的測驗流程。</p></section><section class="result-panel"><div class="mono">LOCAL PREVIEW</div><h1 id="resultTitle">載入作答摘要…</h1><div id="resultDetails"></div><p>這個網站原型尚未連接 Google Forms 或工作室後端；記錄只保存在目前瀏覽器，並非正式提交，也不會自動判定是否通過。</p><a class="primary" href="index.html">重新作答　↺</a> <a class="secondary" href="../index.html">回到測驗目錄</a></section></main>
+  <main class="wrap quiz-main"><div class="eyebrow">SL DEVELOPER BASELINE</div><section class="page-head"><h1>作答摘要</h1><p>依照你提供的表單範例整理的測驗流程。</p></section><section class="result-panel"><div class="mono">TEST RESULT</div><h1 id="resultTitle">載入作答摘要…</h1><div id="resultDetails"></div><p id="resultSyncNote">分數由測驗服務計算，作答紀錄會存入工作室管理系統。</p><a class="primary" href="index.html">重新作答　↺</a> <a class="secondary" href="../index.html">回到測驗目錄</a></section></main>
   <footer class="site-footer"><a href="../../index.html">潮汐工作室</a><span>CHAOXI STUDIO</span></footer>
   <div class="cookie hidden" id="cookie"><p>本網站使用 Cookie 記住你的介面偏好與測驗結果。</p><button class="primary" id="acceptCookie">接受</button><button class="ghost" id="declineCookie">暫不</button></div>
   <div class="modal-backdrop hidden" id="loginModal"><div class="modal"><button class="close" id="closeModal">×</button><div class="mono">CHAOXI STUDIO ACCOUNT</div><h2>登入工作室帳號</h2><p>預覽登入：按下後會在此瀏覽器建立模擬登入。正式 Discord／Roblox 登入尚未連接。</p><button class="provider" data-provider="Discord">使用 Discord 繼續</button><button class="provider" data-provider="Roblox">使用 Roblox 繼續</button></div></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../common.js?v=admin-1"></script><script>
-    const saved=localStorage.getItem('chaoxi-baseline-submission');const title=document.querySelector('#resultTitle');const details=document.querySelector('#resultDetails');
-    if(!saved){title.textContent='目前沒有作答記錄';details.innerHTML='<p>請先完成 SL 開發基準測驗。</p>'}
-    else{const d=JSON.parse(saved);title.textContent='測驗已完成';const count=Object.keys(d.answers||{}).length;details.innerHTML=`<div class="result-score">開發項目：${escapeHTML(d.category||'—')}<br>選擇階級：${escapeHTML(d.rank||'—')}<br>已作答題數：${count}<br>完成時間：${new Date(d.completedAt).toLocaleString()}</div>`}
-    function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../common.js?v=backend-1"></script><script>
+    (async()=>{
+      const saved=localStorage.getItem('chaoxi-baseline-submission');
+      const title=document.querySelector('#resultTitle');
+      const details=document.querySelector('#resultDetails');
+      const note=document.querySelector('#resultSyncNote');
+      const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      if(!saved){title.textContent='目前沒有作答記錄';details.innerHTML='<p>請先完成開發人員基準測驗。</p>';return}
+      const draft=JSON.parse(saved);
+      if(!draft.attemptId||!window.chaoxiSupabase){title.textContent='找不到正式測驗結果';details.innerHTML='<p>請重新登入並完成測驗。</p>';return}
+      title.textContent='正在載入正式成績…';
+      const {data,error}=await window.chaoxiSupabase.functions.invoke('admin-api',{body:{action:'myAttempt',attempt_id:draft.attemptId}});
+      if(error||data?.error){title.textContent='無法載入測驗結果';details.textContent=data?.error||error?.message||'請重新登入後再試。';return}
+      const result=data.attempt;
+      title.textContent='測驗已完成';
+      details.innerHTML=`<div class="result-score">開發專業：${escapeHTML(result.category)}<br>等級：${escapeHTML(result.level)}<br>答對題數：${result.correct_count} / ${result.total_questions}<br>總分：${result.score} / 100<br>每題配分：5 分<br>完成時間：${new Date(result.submitted_at).toLocaleString()}</div>`;
+      if(!result.sheet_synced)note.textContent='成績已儲存在工作室系統，試算表同步尚未完成。';
+    })();
   </script>
 </body></html>
