@@ -1,6 +1,7 @@
 const $ = selector => document.querySelector(selector);
 const loginModal = $('#loginModal');
 const SITE_URL = 'https://ffghuhih.github.io/Chaoxi/';
+const OWNER_DISCORD_ID = '1091014946554400829';
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
 const authClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -19,21 +20,26 @@ let adminNavCheckedUser='';
 async function syncAdminNav(user){
   document.querySelector('#adminNavLink')?.remove();
   if(!user||!authClient)return;
-  if(adminNavCheckedUser===user.id)return;
-  adminNavCheckedUser=user.id;
-  try{
-    const {data,error}=await authClient.functions.invoke('admin-api',{body:{action:'myRole'}});
-    if(error||!data||!['owner','admin'].includes(data.role))return;
-    if(window.chaoxiAuthUser?.id!==user.id)return;
-    const nav=document.querySelector('.nav');
-    const login=document.querySelector('#loginOpen');
-    if(!nav||!login)return;
-    const link=document.createElement('a');
-    link.id='adminNavLink';
-    link.href='/Chaoxi/admin/';
-    link.textContent='管理面板';
-    nav.insertBefore(link,login);
-  }catch(error){console.warn('Admin role check unavailable:',error)}
+  const account=getDiscordAccount(user);
+  let role=account.id===OWNER_DISCORD_ID?'owner':null;
+  if(!role){
+    if(adminNavCheckedUser===user.id)return;
+    adminNavCheckedUser=user.id;
+    try{
+      const {data,error}=await authClient.functions.invoke('admin-api',{body:{action:'myRole'}});
+      if(error||!data){adminNavCheckedUser='';return}
+      role=data.role;
+    }catch(error){adminNavCheckedUser='';console.warn('Admin role check unavailable:',error);return}
+  }
+  if(!['owner','admin'].includes(role)||window.chaoxiAuthUser?.id!==user.id)return;
+  const nav=document.querySelector('.nav');
+  const login=document.querySelector('#loginOpen');
+  if(!nav||!login)return;
+  const link=document.createElement('a');
+  link.id='adminNavLink';
+  link.href='/Chaoxi/admin/';
+  link.textContent='管理面板';
+  nav.insertBefore(link,login);
 }
 function publishAuthState(user){
   window.chaoxiAuthUser=user||null;
