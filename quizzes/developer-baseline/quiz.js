@@ -12,6 +12,23 @@
   const backStack=[];
   document.querySelector('#examRules').textContent=D.rules;
 
+  function shuffle(items){
+    const result=[...items];
+    for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+    return result;
+  }
+  function questionId(question){
+    const source=`${data.category}|${data.rank}|${question[0]}`;
+    let hash=2166136261;
+    for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619)}
+    return `${data.category}-${data.rank}-${(hash>>>0).toString(36)}`;
+  }
+  function startQuestions(items){
+    questionSet=shuffle(items);
+    questionIndex=0;
+    if(!data.choiceOrders)data.choiceOrders={};
+    move('question');
+  }
   function saveDraft(){localStorage.setItem('chaoxi-baseline-draft',JSON.stringify(data))}
   function move(nextStage){backStack.push({stage,questionIndex});stage=nextStage;render()}
   function selectedValue(name){return panel.querySelector(`input[name="${name}"]:checked`)?.value}
@@ -32,17 +49,20 @@
     if(stage==='category'){
       panel.innerHTML=`<div class="exam-meta"><span>選擇專業</span><span>專業類別</span></div><div class="step-bar"><span style="width:12%"></span></div><h2>請選擇專業</h2>${choiceMarkup('category',categoryNames,data.category)}${controls('離開測驗','下一步　→')}`;
       panel.querySelector('#backButton').onclick=()=>location.href='../index.html';
-      panel.querySelector('#nextButton').onclick=()=>{const value=selectedValue('category');if(!value){error('請選擇一項開發專業。');return}if(data.category&&data.category!==value){delete data.rank;data.answers={}}data.category=value;data.categoryIndex=categoryNames.indexOf(value);move('rank')};return;
+      panel.querySelector('#nextButton').onclick=()=>{const value=selectedValue('category');if(!value){error('請選擇一項開發專業。');return}if(data.category&&data.category!==value){delete data.rank;data.answers={};data.choiceOrders={}}data.category=value;data.categoryIndex=categoryNames.indexOf(value);move('rank')};return;
     }
     if(stage==='rank'){
       const c=D.categories[data.categoryIndex];const qno=[6,7,38,39,40,41,42,43,44,45,46][data.categoryIndex];
       panel.innerHTML=`<div class="exam-meta"><span>${escapeHtml(c[1])}</span><span>專業等級</span></div><div class="step-bar"><span style="width:16%"></span></div><h2>${escapeHtml(c[1])}<br><small>${escapeHtml(c[2])}</small></h2><p class="exam-note">${escapeHtml(D.reminder).replace(/\n/g,'<br>')}</p><div style="height:14px"></div>${choiceMarkup('rank',levels,data.rank)}${controls('上一步','開始作答　→')}`;
-      wireControls(()=>{const value=selectedValue('rank');if(!value){error('請選擇階級。');return}if(data.rank&&data.rank!==value)data.answers={};data.rank=value;if(data.category==='建模(Blender)'&&value==='B:基礎'){questionSet=D.basicQuestions;questionIndex=0;move('question')}else if(data.category==='建模(Blender)'&&value==='A:了解'){questionSet=[...D.awareQuestions,...(D.skillBanks?.['建模(Blender)']?.['A:了解']||[])];questionIndex=0;move('question')}else{questionSet=D.skillBanks?.[data.category]?.[value]||[];questionIndex=0;if(questionSet.length)move('question');else move('agreement')}});return;
+      wireControls(()=>{const value=selectedValue('rank');if(!value){error('請選擇階級。');return}if(data.rank&&data.rank!==value){data.answers={};data.choiceOrders={}}data.rank=value;if(data.category==='建模(Blender)'&&value==='B:基礎'){startQuestions(D.basicQuestions)}else if(data.category==='建模(Blender)'&&value==='A:了解'){startQuestions([...D.awareQuestions,...(D.skillBanks?.['建模(Blender)']?.['A:了解']||[])])}else{const items=D.skillBanks?.[data.category]?.[value]||[];if(items.length)startQuestions(items);else move('agreement')}});return;
     }
     if(stage==='question'){
       const q=questionSet[questionIndex];
-      const key=`${data.category}-${data.rank}-${questionIndex+1}`;
-      panel.innerHTML=`<div class="exam-meta"><span>${escapeHtml(data.category)} · ${escapeHtml(data.rank)}</span><span>${questionIndex+1} / ${questionSet.length}</span></div><div class="step-bar"><span style="width:${Math.round((questionIndex+1)/questionSet.length*100)}%"></span></div><h2 class="exam-question">${escapeHtml(q[0])}</h2>${choiceMarkup('skillAnswer',q[1],data.answers[key])}${controls(questionIndex?'上一題':'返回階級',questionIndex===questionSet.length-1?'前往規則與協議　→':'下一題　→')}`;
+      const key=questionId(q);
+      if(!data.choiceOrders)data.choiceOrders={};
+      if(!data.choiceOrders[key])data.choiceOrders[key]=shuffle(q[1]);
+      const options=data.choiceOrders[key];
+      panel.innerHTML=`<div class="exam-meta"><span>${escapeHtml(data.category)} · ${escapeHtml(data.rank)}</span><span>${questionIndex+1} / ${questionSet.length}</span></div><div class="step-bar"><span style="width:${Math.round((questionIndex+1)/questionSet.length*100)}%"></span></div><h2 class="exam-question">${escapeHtml(q[0])}</h2>${choiceMarkup('skillAnswer',options,data.answers[key])}${controls(questionIndex?'上一題':'返回階級',questionIndex===questionSet.length-1?'前往規則與協議　→':'下一題　→')}`;
       panel.querySelector('#backButton').onclick=()=>{if(questionIndex){questionIndex--;render()}else goBack()};
       panel.querySelector('#nextButton').onclick=()=>{const value=selectedValue('skillAnswer');if(!value){error('請選擇一個答案。');return}data.answers[key]=value;if(questionIndex<questionSet.length-1){questionIndex++;render()}else move('agreement')};return;
     }
