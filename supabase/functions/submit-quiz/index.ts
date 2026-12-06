@@ -7,11 +7,26 @@ Deno.serve(async (req: Request) => {
   let attemptId: string | null = null;
   try {
     const caller = await getCaller(req);
-    await syncProfile(caller);
+    const role = await syncProfile(caller);
     const body = await req.json();
     const category = String(body.category || "");
     const level = String(body.level || body.rank || "");
     const answers = body.answers;
+    const opensAt = new Date("2026-12-11T10:00:00.000Z");
+    const isAdmin = role === "admin" || role === "owner";
+    if (!isAdmin && Date.now() < opensAt.getTime()) {
+      return json({ error: "測驗將於 2026/12/11 18:00（UTC+8）開放；Admin 與 Owner 可提前開始。", opens_at: opensAt.toISOString() }, 403);
+    }
+    const { data: latestAttempt, error: latestError } = await adminDb.from("quiz_attempts")
+      .select("submitted_at").eq("user_id", caller.user.id)
+      .order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+    if (latestError) throw latestError;
+    if (latestAttempt) {
+      const nextAttemptAt = new Date(new Date(latestAttempt.submitted_at).getTime() + 24 * 60 * 60 * 1000);
+      if (Date.now() < nextAttemptAt.getTime()) {
+        return json({ error: `完成測驗後 24 小時內不能重考，請於 ${nextAttemptAt.toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })} 後再試。`, next_available_at: nextAttemptAt.toISOString() }, 429);
+      }
+    }
     if (!category || !level || !Array.isArray(answers) || answers.length !== 20) {
       return json({ error: "提交資料不完整，測驗必須包含 20 題。" }, 400);
     }
@@ -74,6 +89,13 @@ Deno.serve(async (req: Request) => {
         task_consent: body.task_consent || null,
         other_consent: body.other_consent || null,
         terms_check: body.terms_check || null,
+        violation_count: Array.isArray(body.integrity_events) ? Math.min(body.integrity_events.length, 200) : 0,
+        integrity_events: (Array.isArray(body.integrity_events) ? body.integrity_events : []).slice(0, 200).map((event: any) => ({
+          trigger: String(event?.trigger || "").slice(0, 80),
+          triggered_at: String(event?.triggered_at || ""),
+          stage: ["question", "agreement"].includes(String(event?.stage)) ? String(event.stage) : "unknown",
+          question_number: Number.isInteger(event?.question_number) ? event.question_number : null,
+        })),
         submitted_at: submittedAt,
       })
       .select("id")
