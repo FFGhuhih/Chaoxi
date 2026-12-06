@@ -8,7 +8,8 @@
   ['email','robloxId','discordId','examCode'].forEach(key=>delete data[key]);
   const oldSubmission=localStorage.getItem('chaoxi-baseline-submission');
   if(oldSubmission){try{const previous=JSON.parse(oldSubmission);['email','robloxId','discordId','examCode'].forEach(key=>delete previous[key]);localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(previous))}catch{localStorage.removeItem('chaoxi-baseline-submission')}}
-  let stage=window.chaoxiAuthUser?'category':'login-required', questionSet=[], questionIndex=0;
+  const OPENS_AT='2026-12-11T10:00:00.000Z';
+  let stage='checking-access', questionSet=[], questionIndex=0, gateTimer=null;
   const backStack=[];
   document.querySelector('#examRules').textContent=D.rules;
 
@@ -42,8 +43,12 @@
 
   function render(){
     saveDraft();
+    if(stage==='checking-access'){
+      panel.innerHTML='<div class="exam-meta"><span>測驗資格確認</span><span>請稍候</span></div><h2>正在確認開放時間與重考資格…</h2><p class="exam-note">確認完成前不會進入測驗步驟。</p>';
+      return;
+    }
     if(stage==='login-required'){
-      panel.innerHTML=`<div class="exam-meta"><span>登入工作室帳號</span><span>開始前請先登入</span></div><h2>登入後才能進行測驗</h2><p class="exam-note">請使用 Discord 或 Roblox 登入。完成登入後即可選擇專業與等級。</p><div class="exam-error" id="examError"></div><div class="exam-controls"><a class="primary" href="../index.html">返回測驗目錄</a><button class="primary" type="button" id="requiredLogin">登入並繼續</button></div>`;
+      panel.innerHTML=`<div class="exam-meta"><span>登入工作室帳號</span><span>開始前請先登入</span></div><h2>登入後才能進行測驗</h2><p class="exam-note">請使用 Discord 登入。完成登入後即可選擇專業與等級。</p><div class="exam-error" id="examError"></div><div class="exam-controls"><a class="primary" href="../index.html">返回測驗目錄</a><button class="primary" type="button" id="requiredLogin">登入並繼續</button></div>`;
       panel.querySelector('#requiredLogin').addEventListener('click',()=>document.querySelector('#loginOpen')?.click());
       return;
     }
@@ -130,6 +135,63 @@
     }
   }
 
+  function formatCountdown(milliseconds){
+    const total=Math.max(0,Math.floor(milliseconds/1000));
+    const days=Math.floor(total/86400);
+    const hours=Math.floor((total%86400)/3600);
+    const minutes=Math.floor((total%3600)/60);
+    const seconds=total%60;
+    return `${days} 天 ${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+  }
+  function showAccessGate(kind,until){
+    if(gateTimer){clearInterval(gateTimer);gateTimer=null}
+    stage=kind==='cooldown'?'cooldown-gate':'schedule-gate';
+    const heading=kind==='cooldown'?'暫時無法重考':'測驗尚未開放';
+    const targetText=kind==='cooldown'?'可再次作答時間':'測驗開放時間';
+    const notes=kind==='cooldown'
+      ?'<li>完成一次測驗後，24 小時內不能再次作答。</li><li>倒數結束後會重新確認資格。</li>'
+      :'<li>一般使用者須等到開放時間才能開始，畫面不會提供下一步。</li><li>Admin 與 Owner 登入後可提前開始。</li>';
+    panel.innerHTML=`<div class="exam-meta"><span>測驗時間</span><span>資格確認</span></div><div class="step-bar"><span style="width:0%"></span></div><h2>${heading}</h2><p class="exam-note">${targetText}：2026/12/11 18:00（UTC+8）</p><div class="access-countdown" id="accessCountdown">${formatCountdown(until-Date.now())}</div><h3 class="exam-question">須知</h3><ul class="exam-note access-notes">${notes}<li>測驗期間請留在測驗頁；移出頁面或切換分頁會顯示警告並記錄。</li><li>請先閱讀頁面上方的考試規則與協議。</li></ul>`;
+    const tick=()=>{
+      const remaining=until-Date.now();
+      const node=panel.querySelector('#accessCountdown');
+      if(node)node.textContent=formatCountdown(remaining);
+      if(remaining<=0){
+        clearInterval(gateTimer);
+        gateTimer=null;
+        resolveEntryStage();
+      }
+    };
+    tick();
+    if(until>Date.now())gateTimer=setInterval(tick,1000);
+  }
+  async function resolveEntryStage(){
+    if(gateTimer){clearInterval(gateTimer);gateTimer=null}
+    stage='checking-access';
+    render();
+    const now=Date.now(), opensAt=Date.parse(OPENS_AT);
+    if(!window.chaoxiAuthUser){
+      if(now<opensAt){showAccessGate('schedule',opensAt);return}
+      stage='login-required';render();return;
+    }
+    try{
+      const client=window.chaoxiSupabase;
+      if(!client)throw new Error('測驗服務尚未載入。');
+      const {data:gate,error:gateError}=await client.functions.invoke('admin-api',{body:{action:'quizStatus'}});
+      if(gateError||gate?.error)throw new Error(gate?.error||gateError?.message||'無法確認測驗資格。');
+      if(gate?.block_reason==='cooldown'&&gate.next_available_at){
+        showAccessGate('cooldown',Date.parse(gate.next_available_at));return;
+      }
+      if(!gate?.can_start&&gate?.block_reason==='not_open'){
+        showAccessGate('schedule',Date.parse(gate.opens_at||OPENS_AT));return;
+      }
+      stage='category';render();
+    }catch(error){
+      if(now<opensAt){showAccessGate('schedule',opensAt);return}
+      stage='category';render();
+    }
+  }
+
   function goBack(){const prev=backStack.pop();if(!prev){stage='category'}else{stage=prev.stage;questionIndex=prev.questionIndex}render()}
   let lastPointerLeave=0,lastPageHidden=0;
   function recordIntegrityEvent(trigger){
@@ -144,6 +206,6 @@
   }
   document.documentElement.addEventListener('pointerleave',event=>{if(event.relatedTarget===null)recordIntegrityEvent('滑鼠移出測驗頁')});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')recordIntegrityEvent('切換頁面／分頁隱藏')});
-  document.addEventListener('chaoxi-auth-changed',event=>{if(event.detail?.user){if(stage==='login-required'){stage='category';render()}}else{stage='login-required';render()}});
-  render();
+  document.addEventListener('chaoxi-auth-changed',()=>resolveEntryStage());
+  resolveEntryStage();
 })();
