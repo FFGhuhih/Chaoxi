@@ -24,7 +24,7 @@ function getDiscordAccount(user){
   const identity=user?.identities?.find(item=>item.provider==='discord');
   const data=identity?.identity_data||user?.user_metadata||{};
   const name=data.global_name||data.username||data.preferred_username||data.full_name||data.name||'Discord 使用者';
-  const id=identity?.provider_id||data.sub||data.id||'尚未取得';
+  const id=identity?.provider_id||identity?.identity_data?.provider_id||identity?.identity_data?.sub||identity?.identity_data?.id||user?.user_metadata?.provider_id||user?.user_metadata?.discord_id||user?.user_metadata?.sub||user?.user_metadata?.id||'尚未取得';
   return {name:String(name),id:String(id)};
 }
 function syncLoginButton(){
