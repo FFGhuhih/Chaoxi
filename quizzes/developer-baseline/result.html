@@ -18,6 +18,7 @@
       const draft=JSON.parse(saved);
       if(!draft.attemptId||!window.chaoxiSupabase){title.textContent='找不到正式測驗結果';details.innerHTML='<p>請重新登入並完成測驗。</p>';return}
       title.textContent='正在載入正式成績…';
+      await window.chaoxiSupabase.auth.getSession();
       const {data,error}=await window.chaoxiSupabase.functions.invoke('admin-api',{body:{action:'myAttempt',attempt_id:draft.attemptId}});
       if(error||data?.error){title.textContent='無法載入測驗結果';details.textContent=data?.error||error?.message||'請重新登入後再試。';return}
       const result=data.attempt;
