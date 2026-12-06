@@ -56,13 +56,13 @@
   }
   function renderAttempts(attempts){
     $('#attemptCount').textContent=attempts.length+' 筆';
-    $('#attemptsBody').innerHTML=attempts.map(item=>'<tr><td>'+esc(date(item.submitted_at))+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.display_name)+'</td><td>'+esc(item.category)+'</td><td>'+esc(item.level)+'</td><td>'+esc(item.correct_count)+' / 20</td><td>'+esc(item.score)+' / 100</td><td>'+(item.sheet_synced?'完成':'待同步')+'</td><td><button class="admin-action" data-attempt-id="'+esc(item.id)+'">查看答案</button></td></tr>').join('')||'<tr><td colspan="9">尚無測驗結果</td></tr>';
+    $('#attemptsBody').innerHTML=attempts.map(item=>'<tr><td>'+esc(date(item.submitted_at))+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.display_name)+'</td><td>'+esc(item.category)+'</td><td>'+esc(item.level)+'</td><td>'+esc(item.correct_count)+' / 20</td><td>'+esc(item.score)+' / 100</td><td>'+esc(item.violation_count||0)+' 次</td><td>'+(item.sheet_synced?'完成':'待同步')+'</td><td><button class="admin-action" data-attempt-id="'+esc(item.id)+'">查看答案／紀錄</button></td></tr>').join('')||'<tr><td colspan="10">尚無測驗結果</td></tr>';
   }
   async function showAttempt(id){
     try{
       const data=await call('attemptDetails',{attempt_id:id});
       $('#attemptHeading').textContent=esc(data.attempt.display_name)+' 的作答明細';
-      $('#attemptDetail').innerHTML='<p>'+esc(data.attempt.category)+' · '+esc(data.attempt.level)+' · '+esc(data.attempt.score)+' / 100</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>題目</th><th>作答</th><th>正解</th><th>得分</th></tr></thead><tbody>'+(data.answers||[]).map(row=>'<tr><td>'+esc(row.question_text)+'</td><td>'+esc(row.selected_answer)+'</td><td>'+esc(row.correct_answer)+'</td><td>'+(row.is_correct?'5 / 5':'0 / 5')+'</td></tr>').join('')+'</tbody></table></div>';
+      const events=data.attempt.integrity_events||[];$('#attemptDetail').innerHTML='<p>'+esc(data.attempt.category)+' · '+esc(data.attempt.level)+' · '+esc(data.attempt.score)+' / 100</p><h3>離開頁面／切換頁面紀錄：'+esc(data.attempt.violation_count||0)+' 次</h3>'+(events.length?'<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>觸發時間</th><th>觸發方式</th><th>位置</th></tr></thead><tbody>'+events.map(event=>'<tr><td>'+esc(date(event.triggered_at))+'</td><td>'+esc(event.trigger)+'</td><td>'+esc(event.stage==='question'?'第 '+(event.question_number||'?')+' 題':'最後確認頁')+'</td></tr>').join('')+'</tbody></table></div>':'<p>本次沒有離頁或切頁紀錄。</p>')+'<h3>作答明細</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>題目</th><th>作答</th><th>正解</th><th>得分</th></tr></thead><tbody>'+(data.answers||[]).map(row=>'<tr><td>'+esc(row.question_text)+'</td><td>'+esc(row.selected_answer)+'</td><td>'+esc(row.correct_answer)+'</td><td>'+(row.is_correct?'5 / 5':'0 / 5')+'</td></tr>').join('')+'</tbody></table></div>';
       modal.classList.remove('hidden');
     }catch(error){status.textContent=error.message}
   }
