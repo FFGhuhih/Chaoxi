@@ -22,14 +22,22 @@ Deno.serve(async (req: Request) => {
     let correctCount = 0;
     for (const item of answers) {
       const questionId = String(item.question_id || "");
+      const submittedQuestion = String(item.question_text || "");
       const selected = String(item.selected_answer || "");
       if (!questionId || !selected || seen.has(questionId)) {
         return json({ error: "作答資料有缺漏或重複題目。" }, 400);
       }
       seen.add(questionId);
       const answerKey = key.get(questionId);
-      if (!answerKey || answerKey.question !== String(item.question_text || "")) {
-        return json({ error: "題目與答案鍵不相符，請重新作答。" }, 400);
+      if (!answerKey) {
+        return json({
+          error: `答案鍵找不到此題：分類「${category}」、等級「${level}」、題目 ID「${questionId}」、網站題目「${submittedQuestion}」。請確認試算表的題目 ID 與分類/等級。`,
+        }, 400);
+      }
+      if (answerKey.question !== submittedQuestion) {
+        return json({
+          error: `答案鍵題目文字不一致：分類「${category}」、等級「${level}」、題目 ID「${questionId}」；試算表題目「${answerKey.question}」；網站送出題目「${submittedQuestion}」。`,
+        }, 400);
       }
       if (!answerKey.options.includes(selected)) {
         return json({ error: "作答選項與題目不相符，請重新作答。" }, 400);
