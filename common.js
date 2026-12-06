@@ -15,10 +15,32 @@ function toast(message){
   setTimeout(()=>el.remove(),4200);
 }
 function openLogin(){loginModal?.classList.remove('hidden')}
+let adminNavCheckedUser='';
+async function syncAdminNav(user){
+  document.querySelector('#adminNavLink')?.remove();
+  if(!user||!authClient)return;
+  if(adminNavCheckedUser===user.id)return;
+  adminNavCheckedUser=user.id;
+  try{
+    const {data,error}=await authClient.functions.invoke('admin-api',{body:{action:'myRole'}});
+    if(error||!data||!['owner','admin'].includes(data.role))return;
+    if(window.chaoxiAuthUser?.id!==user.id)return;
+    const nav=document.querySelector('.nav');
+    const login=document.querySelector('#loginOpen');
+    if(!nav||!login)return;
+    const link=document.createElement('a');
+    link.id='adminNavLink';
+    link.href='/Chaoxi/admin/';
+    link.textContent='管理面板';
+    nav.insertBefore(link,login);
+  }catch(error){console.warn('Admin role check unavailable:',error)}
+}
 function publishAuthState(user){
   window.chaoxiAuthUser=user||null;
+  if(!user)adminNavCheckedUser='';
   syncLoginButton();
   document.dispatchEvent(new CustomEvent('chaoxi-auth-changed',{detail:{user:user||null}}));
+  syncAdminNav(user||null);
 }
 function getDiscordAccount(user){
   const identity=user?.identities?.find(item=>item.provider==='discord');
