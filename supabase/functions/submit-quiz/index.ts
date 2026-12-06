@@ -107,6 +107,9 @@ Deno.serve(async (req: Request) => {
     });
   } catch (err) {
     console.error("submit-quiz:", err);
+    if (attemptId) {
+      await adminDb.from("quiz_attempts").delete().eq("id", attemptId);
+    }
     return json({
       error: err instanceof Error ? err.message : "提交失敗，請稍後再試。",
       attempt_id: attemptId,
