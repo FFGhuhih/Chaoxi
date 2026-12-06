@@ -32,3 +32,11 @@ h1,h2,h3,p{margin-top:0}h1,h2,h3{font-weight:400}.primary{display:inline-flex;al
 .account-meta{flex:0 0 auto}
 .account-id{font-size:10px;letter-spacing:0;overflow:visible;text-overflow:clip}
 @media(max-width:620px){.account-meta{max-width:148px}.account-id{font-size:8px}}
+
+/* Smoothly animate the completion bar each time a quiz step is rendered */
+.step-bar{overflow:hidden}
+.step-bar span{position:relative;transform-origin:left center;animation:progress-fill .72s cubic-bezier(.2,.72,.2,1) both}
+.step-bar span:after{content:"";position:absolute;inset:0 0 0 auto;width:24px;background:linear-gradient(90deg,transparent,#fff9);filter:blur(2px);animation:progress-glint .72s ease-out both}
+@keyframes progress-fill{from{transform:scaleX(.02);filter:brightness(1.65)}to{transform:scaleX(1);filter:brightness(1)}}
+@keyframes progress-glint{from{opacity:.9;transform:translateX(-18px)}to{opacity:0;transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){.step-bar span,.step-bar span:after{animation:none!important}}
