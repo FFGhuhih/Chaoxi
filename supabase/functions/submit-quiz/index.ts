@@ -1,0 +1,115 @@
+import { adminDb, corsHeaders, getCaller, json, syncProfile } from "../_shared/core.ts";
+import { appendResults, getAnswerKey } from "../_shared/sheets.ts";
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let attemptId: string | null = null;
+  try {
+    const caller = await getCaller(req);
+    await syncProfile(caller);
+    const body = await req.json();
+    const category = String(body.category || "");
+    const level = String(body.level || body.rank || "");
+    const answers = body.answers;
+    if (!category || !level || !Array.isArray(answers) || answers.length !== 20) {
+      return json({ error: "提交資料不完整，測驗必須包含 20 題。" }, 400);
+    }
+    const key = await getAnswerKey(category, level);
+    if (key.size !== 20) return json({ error: "答案鍵必須恰好有 20 題。" }, 409);
+    const seen = new Set<string>();
+    const graded: any[] = [];
+    let correctCount = 0;
+    for (const item of answers) {
+      const questionId = String(item.question_id || "");
+      const selected = String(item.selected_answer || "");
+      if (!questionId || !selected || seen.has(questionId)) {
+        return json({ error: "作答資料有缺漏或重複題目。" }, 400);
+      }
+      seen.add(questionId);
+      const answerKey = key.get(questionId);
+      if (!answerKey || answerKey.question !== String(item.question_text || "")) {
+        return json({ error: "題目與答案鍵不相符，請重新作答。" }, 400);
+      }
+      if (!answerKey.options.includes(selected)) {
+        return json({ error: "作答選項與題目不相符，請重新作答。" }, 400);
+      }
+      const isCorrect = selected === answerKey.correct;
+      const points = isCorrect ? 5 : 0;
+      if (isCorrect) correctCount++;
+      graded.push({
+        question_id: questionId,
+        question_text: answerKey.question,
+        selected_answer: selected,
+        correct_answer: answerKey.correct,
+        is_correct: isCorrect,
+        points_earned: points,
+        points_possible: 5,
+      });
+    }
+    if (seen.size !== key.size || [...key.keys()].some((id) => !seen.has(id))) {
+      return json({ error: "提交題目不完整，請確認 20 題都已作答。" }, 400);
+    }
+    const score = correctCount * 5;
+    const submittedAt = new Date().toISOString();
+    const { data: attempt, error: attemptError } = await adminDb
+      .from("quiz_attempts")
+      .insert({
+        user_id: caller.user.id,
+        discord_id: caller.discordId,
+        display_name: caller.displayName,
+        category,
+        level,
+        correct_count: correctCount,
+        total_questions: 20,
+        score,
+        task_consent: body.task_consent || null,
+        other_consent: body.other_consent || null,
+        terms_check: body.terms_check || null,
+        submitted_at: submittedAt,
+      })
+      .select("id")
+      .single();
+    if (attemptError || !attempt) throw attemptError || new Error("無法儲存測驗結果。");
+    attemptId = attempt.id;
+    const answerRows = graded.map((row) => ({ ...row, attempt_id: attempt.id }));
+    const { error: answerError } = await adminDb.from("quiz_answers").insert(answerRows);
+    if (answerError) throw answerError;
+
+    let sheetSynced = true;
+    let sheetSyncError: string | null = null;
+    try {
+      const resultRow = [
+        attempt.id, submittedAt, caller.discordId, caller.displayName,
+        category, level, correctCount, 20, score,
+      ];
+      const sheetAnswers = graded.map((row) => [
+        attempt.id, submittedAt, caller.discordId, caller.displayName,
+        category, level, row.question_id, row.question_text, row.selected_answer,
+        row.correct_answer, row.is_correct ? "是" : "否", row.points_earned, 5,
+      ]);
+      await appendResults(resultRow, sheetAnswers);
+    } catch (err) {
+      sheetSynced = false;
+      sheetSyncError = String(err).slice(0, 500);
+    }
+    await adminDb.from("quiz_attempts").update({
+      sheet_synced: sheetSynced,
+      sheet_sync_error: sheetSyncError,
+    }).eq("id", attempt.id);
+    return json({
+      attempt_id: attempt.id,
+      score,
+      correct_count: correctCount,
+      total_questions: 20,
+      points_per_question: 5,
+      sheet_synced: sheetSynced,
+    });
+  } catch (err) {
+    console.error("submit-quiz:", err);
+    return json({
+      error: err instanceof Error ? err.message : "提交失敗，請稍後再試。",
+      attempt_id: attemptId,
+    }, 500);
+  }
+});
