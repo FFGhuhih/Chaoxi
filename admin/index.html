@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../styles.css?v=backend-1">
 </head>
 <body>
-<header class="site-header"><a class="brand" href="../index.html"><img src="../assets/tide-mark.png" alt="工作室標誌"><span>潮汐工作室<small>CHAOXI STUDIO</small></span></a><nav class="nav"><a href="../quizzes/index.html">測驗目錄</a><button class="login-pill" id="loginOpen">登入</button></nav></header>
+<header class="site-header reference-header"><a class="brand" href="../index.html"><img src="../assets/tide-mark.png" alt="潮汐工作室標誌"><span>潮汐工作室<small>CHAOXI STUDIO</small></span><b class="brand-badge">STUDIO</b></a><nav class="nav" aria-label="主要導覽"><div class="nav-links"><a href="../index.html#home">⌂　首頁</a><a href="../index.html#announcements">▤　公告</a><a href="../index.html#about">◎　簡介</a><a href="../index.html#workspaces">◇　工作室</a></div><div class="account-area"><button class="login-pill" id="loginOpen">登入 Discord</button></div></nav></header>
 <main class="wrap admin-page">
   <section class="page-head"><div class="eyebrow">CHAOXI STUDIO · ADMIN</div><h1>管理面板</h1><p id="adminStatus">正在確認管理權限…</p></section>
   <section class="admin-content hidden" id="adminContent">
@@ -19,6 +19,6 @@
 <div class="modal-backdrop hidden" id="attemptModal"><div class="modal admin-modal"><button class="close" id="attemptClose" aria-label="關閉">×</button><h2 id="attemptHeading">作答明細</h2><div id="attemptDetail"></div></div></div>
 <footer class="site-footer"><a href="../index.html">潮汐工作室</a><span>管理權限僅限 Owner 與 Admin</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../common.js?v=backend-2"></script>
+<script src="../common.js?v=studio-home-2"></script>
 <script src="admin.js?v=backend-2"></script>
 </body></html>
