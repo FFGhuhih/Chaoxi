@@ -30,6 +30,31 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "verifyGuild") {
+      const guildId = String(body.guild_id || "");
+      const allowedGuilds: Record<string, string> = {
+        "1335338341847269426": "潮汐工作室",
+        "1279078049035321398": "南迴鐵路模擬器",
+      };
+      if (!allowedGuilds[guildId]) return json({ error: "不支援的伺服器。" }, 400);
+      const providerToken = String(body.provider_access_token || "");
+      if (!providerToken) {
+        return json({ error: "找不到 Discord 授權。請登出後重新登入並同意伺服器成員查詢權限。" }, 401);
+      }
+      const response = await fetch("https://discord.com/api/v10/users/@me/guilds/" + guildId + "/member", {
+        headers: { Authorization: "Bearer " + providerToken },
+      });
+      if (response.status === 404) return json({ member: false, guild_name: allowedGuilds[guildId] });
+      if (response.status === 401 || response.status === 403) {
+        return json({ error: "Discord 授權已失效或缺少成員查詢權限，請重新登入並授權。" }, 401);
+      }
+      if (!response.ok) {
+        console.error("Discord guild membership check failed:", response.status);
+        return json({ error: "暫時無法確認伺服器成員資格，請稍後重試。" }, 502);
+      }
+      return json({ member: true, guild_name: allowedGuilds[guildId] });
+    }
+
     if (action === "myAttempt") {
       const attemptId = String(body.attempt_id || "");
       if (!attemptId) return json({ error: "缺少測驗紀錄 ID。" }, 400);
