@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>測驗結果 | 潮夕工作室</title><link rel="stylesheet" href="../../styles.css?v=studio-home-2"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>測驗結果 | 潮夕工作室</title><link rel="stylesheet" href="../../styles.css?v=studio-final-3"></head>
 <body>
   <header class="portal-header"><a class="portal-brand" href="../../index.html"><img src="../../assets/tide-mark.png" alt="潮夕工作室標誌"><span>潮夕工作室<small>CHAOXI STUDIO</small></span></a><nav class="portal-nav" aria-label="主要導覽"><div class="nav-links"><div class="nav-group"><a href="../../index.html">首頁</a><div class="nav-submenu"><a href="../../index.html#announcements">最新公告</a><a href="../../index.html#about">工作室簡介</a></div></div><div class="nav-group"><a href="../../announcements.html">公告</a><div class="nav-submenu"><a href="../../announcements.html">全部公告</a></div></div><div class="nav-group"><a href="../../about.html">簡介</a><div class="nav-submenu"><a href="../../about.html#studio">工作室介紹</a><a href="../../about.html#motto">工作室名言</a></div></div><div class="nav-group"><a href="../../index.html#workspaces">工作室</a><div class="nav-submenu"><a href="../../workspaces/chaoxi.html">潮夕工作室</a><a href="../../workspaces/nanhui.html">南迴鐵路模擬器</a></div></div></div><div class="portal-actions"><div class="account-area"><button class="login-pill" id="loginOpen">登入</button></div></div></nav></header>
   <main class="wrap quiz-main"><div class="eyebrow">SL DEVELOPER BASELINE</div><section class="page-head"><h1>作答摘要</h1><p>依照你提供的表單範例整理的測驗流程。</p></section><section class="result-panel"><div class="mono">TEST RESULT</div><h1 id="resultTitle">載入作答摘要…</h1><div id="resultDetails"></div><p id="resultSyncNote">分數由測驗服務計算，作答紀錄會存入工作室管理系統。</p><p class="result-announcement">請等待公告通知</p><a class="primary" href="index.html">重新作答</a> <a class="secondary" href="../index.html">回到測驗目錄</a></section></main>
   <footer class="site-footer"><a href="../../index.html">潮夕工作室</a><span>CHAOXI STUDIO</span></footer>
   <div class="cookie hidden" id="cookie"><p>本網站使用 Cookie 記住你的介面偏好與測驗結果。</p><button class="primary" id="acceptCookie">接受</button><button class="ghost" id="declineCookie">暫不</button></div>
   <div class="modal-backdrop hidden" id="loginModal"><div class="modal"><button class="close" id="closeModal">關閉</button><div class="mono">CHAOXI STUDIO ACCOUNT</div><h2>登入工作室帳號</h2><p>使用 Discord 登入工作室，並由 Supabase 安全驗證。</p><button class="provider" data-provider="Discord">使用 Discord 繼續</button></div></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../common.js?v=studio-home-2"></script><script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../common.js?v=studio-final-3"></script><script>
     (async()=>{
       const saved=localStorage.getItem('chaoxi-baseline-submission');
       const title=document.querySelector('#resultTitle');
