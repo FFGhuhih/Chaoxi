@@ -1,44 +1,42 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07111d">
-  <title>潮汐工作室 | Chaoxi Studio</title><link rel="stylesheet" href="styles.css?v=studio-home-2">
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07111d"><title>潮夕工作室 | Chaoxi Studio</title><link rel="stylesheet" href="styles.css?v=studio-final-1"></head>
 <body>
-  <header class="site-header reference-header">
-    <a class="brand" href="index.html"><img src="assets/tide-mark.png" alt="潮汐工作室標誌"><span>潮汐工作室<small>CHAOXI STUDIO</small></span><b class="brand-badge">STUDIO</b></a>
-    <nav class="nav" aria-label="主要導覽">
-      <div class="nav-links">
-        <a class="active" href="#home">⌂　首頁</a><a href="#announcements">▤　公告</a><a href="#about">◎　簡介</a><a href="#workspaces">◇　工作室</a>
-      </div>
-      <div class="account-area"><button class="login-pill" id="loginOpen">登入 Discord</button></div>
-    </nav>
-  </header>
-  <main class="studio-home" id="home">
-    <section class="home-hero wrap">
-      <div class="home-hero-copy"><div class="eyebrow">INDEPENDENT CREATIVE STUDIO</div><h1>把想法，做成<br><em>能被體驗的作品。</em></h1><p>潮汐工作室專注於遊戲、社群工具與數位作品，讓每個專案都能被實際遊玩、使用與分享。</p><a class="primary" href="#workspaces">瀏覽工作室 <span>↘</span></a></div>
-      <div class="home-hero-art" aria-hidden="true"><div class="hero-orbit"></div><img src="assets/tide-mark.png" alt=""><span>CHAoxi / 2026</span></div>
-    </section>
-    <section class="home-section wrap" id="announcements">
-      <div class="home-section-heading"><div><div class="eyebrow">LATEST UPDATES</div><h2>公告</h2></div><span class="section-index">01 / 03</span></div>
-      <article class="announcement-card"><div class="announcement-date">工作室公告</div><div><h3>歡迎來到潮汐工作室</h3><p>新消息與專案進度會在這裡更新。</p></div><span class="announcement-status">目前沒有其他公告</span></article>
-    </section>
-    <section class="home-section wrap" id="about">
-      <div class="home-section-heading"><div><div class="eyebrow">ABOUT CHAOXI</div><h2>簡介</h2></div><span class="section-index">02 / 03</span></div>
-      <div class="about-grid"><div class="about-mark"><img src="assets/tide-mark.png" alt="潮汐工作室標誌"></div><div class="about-copy"><h3>潮汐工作室<br><em>Chaoxi Studio</em></h3><p>我們製作台灣鐵道主題遊戲、Discord 機器人與應用程式。從構想到實作，重視清楚的設計、穩定的功能與實際的使用體驗。</p><p class="about-motto">「做出值得使用與分享的作品。」</p></div></div>
-    </section>
-    <section class="home-section wrap" id="workspaces">
-      <div class="home-section-heading"><div><div class="eyebrow">OUR WORKSPACES</div><h2>工作室</h2></div><span class="section-index">03 / 03</span></div>
-      <div class="workspace-grid">
-        <a class="workspace-card workspace-chaoxi" href="workspaces/chaoxi.html"><span class="workspace-number">01　/　CHAOXI</span><div class="workspace-emblem"><img src="assets/tide-mark.png" alt=""></div><h3>潮汐工作室</h3><p>遊戲開發、社群工具與工作室專案。</p><span class="workspace-enter">進入專屬頁面　↗</span><span class="workspace-gate">Discord 成員驗證</span></a>
-        <a class="workspace-card workspace-nanhui" href="workspaces/nanhui.html"><span class="workspace-number">02　/　PROJECT</span><div class="railway-art" aria-hidden="true"><i></i><i></i><i></i></div><h3>南迴鐵路模擬器</h3><p>沿著南迴線，體驗台灣鐵道風景與列車運行。</p><span class="workspace-enter">進入專屬頁面　↗</span><span class="workspace-gate">Discord 成員驗證</span></a>
-      </div>
-    </section>
-    <section class="featured-quiz wrap"><div><div class="eyebrow">CHAOXI STUDIO</div><h2>開發人員基準測驗</h2><p>查看測驗專區與開放資訊。</p></div><a class="secondary" href="quizzes/index.html">前往測驗目錄　↗</a></section>
-  </main>
-  <footer class="site-footer"><span>© 2026 潮汐工作室 · Chaoxi Studio</span><a href="quizzes/index.html">測驗目錄</a></footer>
-  <div class="cookie hidden" id="cookie"><p>本網站使用 Cookie 記住你的介面偏好與測驗結果。選擇接受，即表示同意在這台裝置上儲存。</p><button class="primary" id="acceptCookie">接受</button><button class="ghost" id="declineCookie">暫不</button></div>
-  <div class="modal-backdrop hidden" id="loginModal"><div class="modal"><button class="close" id="closeModal" aria-label="關閉">×</button><div class="mono">CHAOXI STUDIO ACCOUNT</div><h2>登入工作室帳號</h2><p>使用 Discord 登入工作室，並由 Supabase 安全驗證。</p><button class="provider" data-provider="Discord"><b>◉</b> 使用 Discord 繼續</button></div></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="common.js?v=studio-home-2"></script>
-</body>
-</html>
+<header class="portal-header">
+  <a class="portal-brand" href="index.html"><img src="assets/tide-mark.png" alt="潮夕工作室標誌"><span>潮夕工作室<small>CHAOXI STUDIO</small></span></a>
+  <nav class="portal-nav" aria-label="主要導覽">
+    <div class="nav-links">
+      <div class="nav-group"><a href="index.html">首頁</a><div class="nav-submenu"><a href="index.html#announcements">最新公告</a><a href="index.html#about">工作室簡介</a></div></div>
+      <div class="nav-group"><a href="announcements.html">公告</a><div class="nav-submenu"><a href="announcements.html">全部公告</a></div></div>
+      <div class="nav-group"><a href="about.html">簡介</a><div class="nav-submenu"><a href="about.html#studio">工作室介紹</a><a href="about.html#motto">工作室名言</a></div></div>
+      <div class="nav-group"><a href="index.html#workspaces">工作室</a><div class="nav-submenu"><a href="workspaces/chaoxi.html">潮夕工作室</a><a href="workspaces/nanhui.html">南迴鐵路模擬器</a></div></div>
+    </div>
+    <div class="portal-actions"><div class="account-area"><button class="login-pill" id="loginOpen">登入</button></div></div>
+  </nav>
+</header>
+<main id="home" class="studio-home">
+<section class="home-hero wrap">
+  <div class="home-hero-copy"><div class="eyebrow">INDEPENDENT CREATIVE STUDIO</div><h1>潮夕工作室<br><em>Chaoxi Studio</em></h1><p>專注打造台鐵主題遊戲、Discord 機器人與應用程式。從想法開始，做出真正能被使用、遊玩與分享的作品。</p><a class="primary" href="#workspaces">瀏覽工作室<svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a></div>
+  <div class="home-hero-art"><div class="hero-orbit"></div><img src="assets/tide-mark.png" alt="潮夕工作室標誌"><span>CHAOXI STUDIO</span></div>
+</section>
+<section class="home-section wrap" id="announcements">
+  <div class="home-section-heading"><div class="eyebrow">LATEST UPDATES</div><h2>公告</h2></div>
+  <div class="announcement-frame"><div class="announcement-scroll"><article class="announcement-entry"><time>工作室公告</time><div><h3>歡迎來到潮夕工作室</h3><p>工作室公告與專案消息會在此更新。</p></div></article></div><div class="announcement-footer"><a href="announcements.html">顯示全部<svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a></div></div>
+</section>
+<section class="home-section wrap" id="about">
+  <div class="home-section-heading"><div class="eyebrow">ABOUT CHAOXI</div><h2>簡介</h2></div>
+  <div class="about-panel"><img src="assets/tide-mark.png" alt="潮夕工作室標誌"><div><h3>潮夕工作室</h3><p>潮夕工作室專注於台鐵主題遊戲、Discord 機器人與應用程式，從構想到實作，重視作品的實用性與完整度。</p><blockquote>「做我們該做的，該我們該改的，聽他們說出的。」</blockquote><a href="about.html">閱讀簡介</a></div></div>
+</section>
+<section class="home-section wrap" id="workspaces">
+  <div class="home-section-heading"><div class="eyebrow">OUR WORKSPACES</div><h2>工作室</h2></div>
+  <div class="workspace-grid">
+    <a class="workspace-card workspace-chaoxi" href="workspaces/chaoxi.html"><span class="workspace-label">工作室專屬頁面</span><img class="workspace-mark" src="assets/tide-mark.png" alt="潮夕工作室標誌"><h3>潮夕工作室</h3><p>工作室介紹與專案入口。</p><span class="workspace-enter">進入工作室頁面</span></a>
+    <a class="workspace-card workspace-nanhui" href="workspaces/nanhui.html"><span class="workspace-label">專案專屬頁面</span><div class="railway-art" aria-hidden="true"><i></i><i></i><i></i></div><h3>南迴鐵路模擬器</h3><p>查看專案頁面與基準測驗。</p><span class="workspace-enter">進入專案頁面</span></a>
+  </div>
+</section>
+</main>
+<footer class="site-footer"><span>© 2026 潮夕工作室 · Chaoxi Studio</span><span>做出值得使用與分享的作品。</span></footer>
+<div class="cookie hidden" id="cookie"><p>本網站使用 Cookie 記住你的介面偏好與測驗結果。選擇接受，即表示同意在這台裝置上儲存。</p><button class="primary" id="acceptCookie">接受</button><button class="ghost" id="declineCookie">暫不</button></div>
+<div class="modal-backdrop hidden" id="loginModal"><div class="modal"><button class="close" id="closeModal" aria-label="關閉">×</button><div class="mono">CHAOXI STUDIO ACCOUNT</div><h2>登入工作室帳號</h2><p>使用 Discord 登入工作室，並由 Supabase 安全驗證。</p><button class="provider" data-provider="Discord">使用 Discord 繼續</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="common.js?v=studio-final-1"></script>
+</body></html>
