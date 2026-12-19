@@ -53,7 +53,10 @@ function getDiscordAccount(user){
   const data=identity?.identity_data||user?.user_metadata||{};
   const name=data.global_name||data.username||data.preferred_username||data.full_name||data.name||'Discord 使用者';
   const id=identity?.provider_id||identity?.identity_data?.provider_id||identity?.identity_data?.sub||identity?.identity_data?.id||user?.user_metadata?.provider_id||user?.user_metadata?.discord_id||user?.user_metadata?.sub||user?.user_metadata?.id||'尚未取得';
-  return {name:String(name),id:String(id)};
+  const avatar=data.avatar&&id!=='尚未取得'
+    ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(id)}/${encodeURIComponent(data.avatar)}.png?size=64`
+    : '';
+  return {name:String(name),id:String(id),avatar};
 }
 function syncLoginButton(){
   const button=$('#loginOpen');
@@ -69,16 +72,26 @@ function syncLoginButton(){
     info.id='accountInfo';
     info.className='account-meta';
     info.setAttribute('aria-label','已登入的 Discord 帳號');
+    const avatarNode=document.createElement('img');
+    avatarNode.className='account-avatar';
+    avatarNode.alt='';
+    avatarNode.referrerPolicy='no-referrer';
+    const nameWrap=document.createElement('span');
+    nameWrap.className='account-text';
     const nameNode=document.createElement('span');
     nameNode.className='account-name';
     const idNode=document.createElement('span');
     idNode.className='account-id';
-    info.append(nameNode,idNode);
+    nameWrap.append(nameNode,idNode);
+    info.append(avatarNode,nameWrap);
     button.parentElement?.insertBefore(info,button);
   }
   const account=getDiscordAccount(user);
   info.querySelector('.account-name').textContent=account.name;
   info.querySelector('.account-id').textContent='ID '+account.id;
+  const avatar=info.querySelector('.account-avatar');
+  avatar.src=account.avatar||'';
+  avatar.classList.toggle('has-avatar',Boolean(account.avatar));
   info.title=account.name+' · Discord ID '+account.id;
 }
 
