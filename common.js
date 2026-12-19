@@ -32,14 +32,14 @@ async function syncAdminNav(user){
     }catch(error){adminNavCheckedUser='';console.warn('Admin role check unavailable:',error);return}
   }
   if(!['owner','admin'].includes(role)||window.chaoxiAuthUser?.id!==user.id)return;
-  const nav=document.querySelector('.nav');
-  const login=document.querySelector('#loginOpen');
-  if(!nav||!login)return;
+  const nav=document.querySelector('.nav-links')||document.querySelector('.nav');
+  if(!nav)return;
   const link=document.createElement('a');
   link.id='adminNavLink';
+  link.className='admin-nav-item';
   link.href='/Chaoxi/admin/';
   link.textContent='管理面板';
-  nav.insertBefore(link,login);
+  nav.append(link);
 }
 function publishAuthState(user){
   window.chaoxiAuthUser=user||null;
@@ -137,7 +137,7 @@ document.querySelectorAll('.provider').forEach(button=>button.addEventListener('
   button.disabled=true;
   const {error}=await authClient.auth.signInWithOAuth({
     provider:'discord',
-    options:{redirectTo:SITE_URL,scopes:'identify'}
+    options:{redirectTo:SITE_URL,scopes:'identify guilds.members.read'}
   });
   button.disabled=false;
   if(error)toast('Discord 登入啟動失敗：'+error.message);
