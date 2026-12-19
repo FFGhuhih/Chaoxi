@@ -259,3 +259,11 @@ h1,h2,h3,p{margin-top:0}h1,h2,h3{font-weight:400}.primary{display:inline-flex;al
 .workspace-content.hidden{display:none}
 @media(max-width:950px){.portal-header{align-items:flex-start;flex-direction:column;gap:10px}.portal-nav{width:100%;justify-content:space-between}.nav-links{flex-wrap:wrap}.workspace-dashboard{grid-template-columns:190px minmax(0,1fr)}.dashboard-right{grid-column:2;border-left:0;border-top:1px solid #e6e9ed}.dashboard-sidebar{grid-row:1 / span 2}}
 @media(max-width:650px){.portal-header{padding:12px 5vw}.portal-nav{align-items:flex-start;flex-direction:column}.nav-links{gap:2px}.nav-group>a{padding:0 9px}.portal-actions{align-self:flex-end;margin-top:-48px}.home-hero{grid-template-columns:1fr;min-height:auto;padding-top:65px}.home-hero-art{height:280px;min-height:0}.home-hero-art img{width:190px}.home-section{padding-top:38px;padding-bottom:48px}.announcement-entry{grid-template-columns:1fr;gap:7px}.about-panel{grid-template-columns:1fr;padding:24px}.about-panel>img{width:100px}.workspace-grid{grid-template-columns:1fr}.workspace-chaoxi,.workspace-nanhui{min-height:330px}.workspace-mark{width:165px;height:165px;right:18px;top:65px}.workspace-dashboard{display:block;width:96vw;margin:12px auto 35px}.dashboard-sidebar{padding:12px}.dashboard-brand{padding-bottom:12px}.dashboard-menu{display:flex;overflow:auto}.dashboard-menu a{white-space:nowrap}.dashboard-sidebar-note{display:none}.dashboard-main{padding:18px 14px}.dashboard-right{padding:18px 14px}.dashboard-row{grid-template-columns:1fr .8fr .6fr;font-size:10px}.dashboard-row>*:nth-child(4){display:none}.dashboard-topline{margin-bottom:18px}.studio-subpage,.announcement-page,.about-page{padding-top:35px}}
+
+.workspace-gate-panel{grid-column:2;grid-row:1}
+.workspace-content{grid-column:2;grid-row:1}
+.dashboard-right.workspace-content{grid-column:3;grid-row:1}
+.admin-nav-item{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:8px;text-decoration:none;color:#c1cbd0;font-size:13px}
+.admin-nav-item:hover{background:#ffffff0d;color:var(--gold)}
+@media(max-width:950px){.workspace-gate-panel,.workspace-content{grid-column:2;grid-row:1}.dashboard-right.workspace-content{grid-column:2;grid-row:2}}
+@media(max-width:650px){.workspace-gate-panel,.workspace-content,.dashboard-right.workspace-content{grid-column:auto;grid-row:auto}}
