@@ -15,3 +15,5 @@ create index if not exists studio_admin_audit_logs_created_at_idx
   on public.studio_admin_audit_logs (created_at desc);
 
 alter table public.studio_admin_audit_logs enable row level security;
+revoke all on table public.studio_admin_audit_logs from anon, authenticated;
+grant all on table public.studio_admin_audit_logs to service_role;

@@ -227,7 +227,13 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await adminDb.from("studio_admin_audit_logs")
         .select("id,actor_discord_id,actor_display_name,action,target_discord_id,target_display_name,guild_id,details,created_at")
         .order("created_at", { ascending: false }).limit(300);
-      if (error) throw error;
+      if (error) {
+        const code = String((error as { code?: string }).code || "");
+        if (code === "42P01" || code === "PGRST205") {
+          return reply({ logs: [], setup_required: true, setup_message: "操作日誌資料表尚未建立。請在 Supabase SQL Editor 執行 202612250004_admin_audit_logs.sql。" });
+        }
+        throw error;
+      }
       const guildNames: Record<string, string> = {
         "1335338341847269426": "潮夕工作室",
         "1279078049035321398": "南迴鐵路模擬器",

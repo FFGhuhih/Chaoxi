@@ -9,7 +9,11 @@
     const client=window.chaoxiSupabase;
     if(!client||!window.chaoxiAuthUser)throw new Error('請先登入 Discord 帳號。');
     const {data,error}=await client.functions.invoke('admin-api',{body:{action,...body}});
-    if(error)throw new Error(data?.error||error.message||'管理服務連線失敗。');
+    if(error){
+      let detail=data?.error;
+      if(!detail&&error.context instanceof Response){try{const payload=await error.context.clone().json();detail=payload?.error||payload?.message}catch{}}
+      throw new Error(detail||error.message||'管理服務連線失敗。');
+    }
     if(data?.error)throw new Error(data.error);
     return data;
   }
@@ -45,11 +49,11 @@
       const data=await call('adminLogs');
       const entries=data.logs||[];
       const labels={'admin.granted':'授予網站 Admin','admin.revoked':'撤銷網站 Admin','workspace.owner.assigned':'分派工作室負責人','workspace.owner.removed':'移除工作室負責人'};
-      body.innerHTML=entries.map(item=>'<tr><td>'+esc(date(item.created_at))+'</td><td>'+esc(item.actor_display_name||'管理員')+'</td><td>'+esc(labels[item.action]||item.action_label||item.action)+'</td><td>'+esc(item.target_display_name||item.target_discord_id||'—')+'</td><td>'+esc(item.guild_name||'—')+'</td></tr>').join('')||'<tr><td colspan="5">'+(data.test_mode?'測試模式不寫入正式操作日誌。':'目前沒有操作紀錄')+'</td></tr>';
-      note.textContent=data.test_mode?'測試資料不會寫入正式日誌。':'共 '+entries.length+' 筆，最多顯示最近 300 筆。';
+      body.innerHTML=entries.map(item=>'<tr><td>'+esc(date(item.created_at))+'</td><td>'+esc(item.actor_display_name||'管理員')+'</td><td>'+esc(labels[item.action]||item.action_label||item.action)+'</td><td>'+esc(item.target_display_name||item.target_discord_id||'—')+'</td><td>'+esc(item.guild_name||'—')+'</td></tr>').join('')||'<tr><td colspan="5">'+(data.test_mode?'測試模式不寫入正式操作日誌。':data.setup_required?'日誌尚未設定':'目前沒有操作紀錄')+'</td></tr>';
+      note.textContent=data.test_mode?'測試資料不會寫入正式日誌。':data.setup_message||('共 '+entries.length+' 筆，最多顯示最近 300 筆。');
     }catch(error){
       body.innerHTML='<tr><td colspan="5">操作日誌尚未連線：'+esc(error.message||'管理服務錯誤')+'</td></tr>';
-      note.textContent='請套用專案中的 Supabase migration，並部署更新後的 admin-api Edge Function。';
+      note.textContent='請先部署更新後的 Supabase admin-api Edge Function；如果回報缺少資料表，再執行 202612250004_admin_audit_logs.sql。';
       loadedLogs=false;
     }
   }
