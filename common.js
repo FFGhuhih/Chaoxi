@@ -12,7 +12,7 @@ const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
 const AUTH_COMPLETE_URL = new URL('auth-complete.html', SITE_URL).href;
 const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v1.6.0';
+const SITE_VERSION = 'v1.7.0';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
   const version=document.createElement('button');
@@ -96,9 +96,7 @@ function createTestClient(){
 }
 const activeTestIdentity=getTestIdentity();
 window.chaoxiTestMode=activeTestIdentity?{active:true,identity:activeTestIdentity.key,label:activeTestIdentity.label}:null;
-if(window.chaoxiTestMode?.active){
-  import(new URL(APP_BASE_PATH+'test-mode-ocean.bundle.js',location.origin).href).catch(error=>console.warn('測試模式海景背景載入失敗：',error));
-}
+import(new URL(APP_BASE_PATH+'ocean-background.bundle.js',location.origin).href).catch(error=>console.warn('海景背景載入失敗：',error));
 const authClient = activeTestIdentity?createTestClient():window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.chaoxiSupabase = authClient;
 window.chaoxiAuthUser = null;

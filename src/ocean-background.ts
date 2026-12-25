@@ -2,23 +2,19 @@ import { clock, frame, frameLoop, init, surface } from 'vgpu';
 import type { Frame } from 'vgpu';
 import { createRealisticOcean } from '../realistic-ocean/examples/realistic-ocean/realistic-ocean';
 
-declare global {
-  interface Window { chaoxiTestMode?: { active?: boolean } | null }
-}
-
 let stopped = false;
 let disposeCurrent: (() => void) | undefined;
 
 async function start(): Promise<void> {
-  if (stopped || !window.chaoxiTestMode?.active || !navigator.gpu) return;
+  if (stopped || !navigator.gpu) return;
 
   const canvas = document.createElement('canvas');
-  canvas.className = 'test-mode-ocean-canvas';
+  canvas.className = 'ocean-background-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.tabIndex = -1;
   document.body.prepend(canvas);
-  document.body.classList.add('chaoxi-test-ocean');
-  document.documentElement.classList.add('chaoxi-test-ocean-active');
+  document.body.classList.add('chaoxi-ocean-background');
+  document.documentElement.classList.add('chaoxi-ocean-background-active');
 
   let gpu: Awaited<ReturnType<typeof init>> | undefined;
   let ocean: Awaited<ReturnType<typeof createRealisticOcean>> | undefined;
@@ -36,15 +32,15 @@ async function start(): Promise<void> {
     disposeSurface?.();
     gpu?.dispose();
     canvas.remove();
-    document.body.classList.remove('chaoxi-test-ocean');
-    document.documentElement.classList.remove('chaoxi-test-ocean-active');
+    document.body.classList.remove('chaoxi-ocean-background');
+    document.documentElement.classList.remove('chaoxi-ocean-background-active');
   };
   disposeCurrent = cleanup;
 
   try {
     gpu = await init();
     if (stopped || disposed) { gpu.dispose(); cleanup(); return; }
-    const output = surface(gpu, canvas, { dpr: [1, 1.25], label: 'chaoxi-test-mode-ocean' });
+    const output = surface(gpu, canvas, { dpr: [1, 1.25], label: 'chaoxi-ocean-background' });
     disposeSurface = () => output.dispose();
     const size = (): [number, number] => [output.size[0], output.size[1]];
     ocean = await createRealisticOcean(gpu, {
@@ -81,7 +77,7 @@ async function start(): Promise<void> {
     }
     void gpu.lost.then(() => cleanup());
   } catch (error) {
-    console.warn('測試模式海景背景無法啟動：', error);
+    console.warn('海景背景無法啟動：', error);
     cleanup();
   }
 }

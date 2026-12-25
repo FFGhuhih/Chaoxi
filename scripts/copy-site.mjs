@@ -3,13 +3,13 @@ import { resolve } from 'node:path';
 
 const root = process.cwd();
 const output = resolve(root, 'dist');
-cpSync(resolve(output, 'test-mode-ocean.bundle.js'), resolve(root, 'test-mode-ocean.bundle.js'));
+cpSync(resolve(output, 'ocean-background.bundle.js'), resolve(root, 'ocean-background.bundle.js'));
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 
 for (const file of [
   'index.html', 'announcements.html', 'auth-complete.html', 'auth-complete.js',
-  'common.js', 'motion.js', 'styles.css', 'test-mode-ocean.bundle.js',
+  'common.js', 'motion.js', 'styles.css', 'ocean-background.bundle.js',
 ]) {
   cpSync(resolve(root, file), resolve(output, file));
 }

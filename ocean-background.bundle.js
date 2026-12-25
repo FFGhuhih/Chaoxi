@@ -22891,14 +22891,14 @@ function o5(e, t, n, r, i = 0) {
 		]
 	};
 }
-// src/test-mode-ocean.ts
+// src/ocean-background.ts
 var s5 = !1, c5;
 (async function() {
-	if (s5 || !window.chaoxiTestMode?.active || !navigator.gpu) return;
+	if (s5 || !navigator.gpu) return;
 	let e = document.createElement("canvas");
-	e.className = "test-mode-ocean-canvas", e.setAttribute("aria-hidden", "true"), e.tabIndex = -1, document.body.prepend(e), document.body.classList.add("chaoxi-test-ocean"), document.documentElement.classList.add("chaoxi-test-ocean-active");
+	e.className = "ocean-background-canvas", e.setAttribute("aria-hidden", "true"), e.tabIndex = -1, document.body.prepend(e), document.body.classList.add("chaoxi-ocean-background"), document.documentElement.classList.add("chaoxi-ocean-background-active");
 	let t, n, r, i, a, o = !1, s = () => {
-		o || (o = !0, r?.(), a?.(), n?.dispose(), i?.(), t?.dispose(), e.remove(), document.body.classList.remove("chaoxi-test-ocean"), document.documentElement.classList.remove("chaoxi-test-ocean-active"));
+		o || (o = !0, r?.(), a?.(), n?.dispose(), i?.(), t?.dispose(), e.remove(), document.body.classList.remove("chaoxi-ocean-background"), document.documentElement.classList.remove("chaoxi-ocean-background-active"));
 	};
 	c5 = s;
 	try {
@@ -22908,7 +22908,7 @@ var s5 = !1, c5;
 		}
 		let c = ef(t, e, {
 			dpr: [1, 1.25],
-			label: "chaoxi-test-mode-ocean"
+			label: "chaoxi-ocean-background"
 		});
 		i = () => c.dispose();
 		let l = () => [c.size[0], c.size[1]];
@@ -22957,7 +22957,7 @@ var s5 = !1, c5;
 		}
 		t.lost.then(() => s());
 	} catch (e) {
-		console.warn("測試模式海景背景無法啟動：", e), s();
+		console.warn("海景背景無法啟動：", e), s();
 	}
 })(), window.addEventListener("pagehide", () => {
 	s5 = !0, c5?.();

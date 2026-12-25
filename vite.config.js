@@ -7,9 +7,9 @@ export default defineConfig({
     outDir: 'dist',
     codeSplitting: false,
     lib: {
-      entry: 'src/test-mode-ocean.ts',
+      entry: 'src/ocean-background.ts',
       formats: ['es'],
-      fileName: () => 'test-mode-ocean.bundle.js',
+      fileName: () => 'ocean-background.bundle.js',
     },
   },
 });
