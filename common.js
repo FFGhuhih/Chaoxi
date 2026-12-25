@@ -26,6 +26,7 @@ document.querySelectorAll('.site-footer').forEach(footer=>{
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
 const TEST_MODE_KEY='chaoxi-test-mode-v1';
+const TEST_CODE_KEY='chaoxi-test-access-code-v1';
 const TEST_GUILDS=['1335338341847269426','1279078049035321398'];
 const TEST_IDENTITIES={
   loggedOut:{key:'loggedOut',label:'無登入',loggedIn:false,role:'user',guilds:[]},
@@ -38,6 +39,21 @@ function getTestIdentity(){
   try{const saved=JSON.parse(sessionStorage.getItem(TEST_MODE_KEY)||'null');return saved?.active&&TEST_IDENTITIES[saved.identity]?TEST_IDENTITIES[saved.identity]:null}catch{return null}
 }
 function saveTestIdentity(identity){sessionStorage.setItem(TEST_MODE_KEY,JSON.stringify({active:true,identity}))}
+function generateTestCode(previous=''){
+  let code='';
+  do{const values=new Uint32Array(1);crypto.getRandomValues(values);code=String(100000+(values[0]%900000))}while(code===previous);
+  return code;
+}
+function getOrCreateTestCode(){
+  let saved=localStorage.getItem(TEST_CODE_KEY);
+  if(!/^\d{6}$/.test(saved||'')){saved=generateTestCode();localStorage.setItem(TEST_CODE_KEY,saved)}
+  return saved;
+}
+function rotateTestCode(usedCode){
+  if(localStorage.getItem(TEST_CODE_KEY)!==usedCode)return false;
+  localStorage.setItem(TEST_CODE_KEY,generateTestCode(usedCode));
+  return true;
+}
 function testUser(identity){
   if(!identity?.loggedIn)return null;
   const discordId=identity.key==='owner'?OWNER_DISCORD_ID:identity.key==='admin'?'900000000000000002':identity.key==='allGuilds'?'900000000000000003':'900000000000000004';
@@ -135,6 +151,27 @@ function publishAuthState(user){
   syncAdminNav(user||null);
 }
 function closeTestPicker(){document.querySelector('.test-mode-picker')?.remove()}
+function openTestCodePrompt(){
+  closeTestPicker();
+  const overlay=document.createElement('div');
+  overlay.className='test-mode-picker';
+  overlay.innerHTML='<section class="test-mode-dialog test-code-dialog" role="dialog" aria-modal="true" aria-labelledby="testCodeTitle"><button type="button" class="test-mode-close" aria-label="關閉測試模式驗證">關閉</button><p class="eyebrow">LOCAL PREVIEW ACCESS</p><h2 id="testCodeTitle">輸入六位測試碼</h2><p class="test-mode-description">測試碼由管理面板產生，每組只能使用一次。輸入後會立即輪替成新碼。</p><form class="test-code-form"><label for="testCodeInput">測試碼</label><input id="testCodeInput" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required><p class="test-code-error" role="alert"></p><button class="test-code-submit" type="submit">驗證並繼續</button></form></section>';
+  document.body.append(overlay);
+  const input=overlay.querySelector('#testCodeInput');
+  overlay.querySelector('.test-mode-close').addEventListener('click',closeTestPicker);
+  overlay.addEventListener('click',event=>{if(event.target===overlay)closeTestPicker()});
+  overlay.querySelector('.test-code-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const entered=input.value.trim();
+    const error=overlay.querySelector('.test-code-error');
+    if(!/^\d{6}$/.test(entered)){error.textContent='請輸入完整的六位數字測試碼。';return}
+    if(!rotateTestCode(entered)){error.textContent='測試碼錯誤或已使用，請向管理面板取得目前有效的測試碼。';input.select();return}
+    closeTestPicker();
+    openTestPicker();
+  });
+  overlay.addEventListener('keydown',event=>{if(event.key==='Escape')closeTestPicker()});
+  input.focus();
+}
 function openTestPicker(){
   closeTestPicker();
   const overlay=document.createElement('div');
@@ -165,7 +202,7 @@ document.querySelectorAll('.site-version').forEach(button=>{
     const now=Date.now();
     clicks=now-lastClick>2500?1:clicks+1;
     lastClick=now;
-    if(clicks>=10){clicks=0;openTestPicker()}
+    if(clicks>=10){clicks=0;openTestCodePrompt()}
   });
 });
 function getDiscordAccount(user){

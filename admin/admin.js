@@ -9,6 +9,7 @@
 
   function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function date(value){return value?new Date(value).toLocaleString():'—'}
+  function showTestCode(){const output=$('#testAccessCode');if(output)output.textContent=getOrCreateTestCode()}
   async function call(action,body={}){
     const client=window.chaoxiSupabase;
     if(!client||!window.chaoxiAuthUser)throw new Error('請先登入 Discord 帳號。');
@@ -25,6 +26,7 @@
       if(!['owner','admin'].includes(currentRole)){content.classList.add('hidden');status.textContent='你的帳號沒有管理面板權限。';return}
       status.textContent=currentRole==='owner'?'Owner 管理面板':'Admin 管理面板';
       const data=await call('dashboard');
+      showTestCode();
       renderUsers(data.users||[]);
       renderWorkspaceRoles(data.workspace_roles||[],data.users||[]);
       renderWorkspaceAnnouncements(data.workspace_announcements||[]);
@@ -45,6 +47,12 @@
       }
     }
   }
+  $('#regenerateTestCode')?.addEventListener('click',()=>{
+    const current=getOrCreateTestCode();
+    localStorage.setItem('chaoxi-test-access-code-v1',generateTestCode(current));
+    showTestCode();
+  });
+  window.addEventListener('storage',event=>{if(event.key==='chaoxi-test-access-code-v1')showTestCode()});
   function renderUsers(users){
     $('#userCount').textContent=users.length+' 位';
     $('#roleHeader').textContent=currentRole==='owner'?'調整權限':'';
