@@ -18,6 +18,7 @@
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
     if(!data.session?.user)throw new Error('沒有收到 Discord 登入工作階段，請返回首頁後重新登入。');
+    window.chaoxiStoreDiscordProviderToken?.(data.session);
     history.replaceState(null,'',location.pathname);
     const identity=data.session.user.identities?.find(item=>item.provider==='discord');
     const profile=identity?.identity_data||data.session.user.user_metadata||{};

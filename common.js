@@ -11,8 +11,10 @@ const APP_BASE_PATH = location.hostname === 'ffghuhih.github.io' ? '/Chaoxi/' : 
 const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
 const AUTH_COMPLETE_URL = new URL('auth-complete.html', SITE_URL).href;
 const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
+const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
+const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v1.7.0';
+const SITE_VERSION = 'v1.8.0';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
   const version=document.createElement('button');
@@ -100,6 +102,43 @@ import(new URL(APP_BASE_PATH+'ocean-background.bundle.js',location.origin).href)
 const authClient = activeTestIdentity?createTestClient():window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.chaoxiSupabase = authClient;
 window.chaoxiAuthUser = null;
+window.chaoxiStoreDiscordProviderToken=session=>{
+  const userId=session?.user?.id,token=session?.provider_token;
+  if(!userId||!token||window.chaoxiTestMode?.active)return false;
+  try{
+    const key=DISCORD_PROVIDER_TOKEN_PREFIX+userId;
+    if(localStorage.getItem(key+':rejected')===token)return false;
+    const previous=JSON.parse(localStorage.getItem(key)||'null');
+    if(previous?.token===token)return Number.isFinite(previous.savedAt)&&Date.now()-previous.savedAt<=DISCORD_PROVIDER_TOKEN_MAX_AGE;
+    localStorage.removeItem(key+':rejected');
+    localStorage.setItem(key,JSON.stringify({token,savedAt:Date.now()}));
+    return true
+  }catch(error){console.warn('Discord 成員查詢授權無法儲存：',error);return false}
+};
+window.chaoxiGetDiscordProviderToken=(userId,session)=>{
+  if(window.chaoxiTestMode?.active)return session?.provider_token||null;
+  if(session?.provider_token){
+    const stored=window.chaoxiStoreDiscordProviderToken(session);
+    if(stored)return session.provider_token;
+  }
+  if(!userId)return null;
+  try{
+    const key=DISCORD_PROVIDER_TOKEN_PREFIX+userId;
+    if(session?.provider_token&&localStorage.getItem(key+':rejected')===session.provider_token)return null;
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(!saved?.token||!Number.isFinite(saved.savedAt)||Date.now()-saved.savedAt>DISCORD_PROVIDER_TOKEN_MAX_AGE){localStorage.removeItem(key);return null}
+    return saved.token;
+  }catch{return null}
+};
+window.chaoxiClearDiscordProviderToken=(userId,rejectedToken=null)=>{
+  if(!userId)return;
+  try{
+    const key=DISCORD_PROVIDER_TOKEN_PREFIX+userId;
+    localStorage.removeItem(key);
+    if(rejectedToken)localStorage.setItem(key+':rejected',rejectedToken);
+    else localStorage.removeItem(key+':rejected');
+  }catch{}
+};
 
 function toast(message){
   const el=document.createElement('div');
@@ -280,9 +319,14 @@ if(!window.chaoxiTestMode?.active)localStorage.removeItem('chaoxi-demo-login');
 syncLoginButton();
 
 if(authClient){
-  authClient.auth.onAuthStateChange((_event,session)=>publishAuthState(session?.user||null));
+  authClient.auth.onAuthStateChange((event,session)=>{
+    if(session?.provider_token)window.chaoxiStoreDiscordProviderToken(session);
+    if(event==='SIGNED_OUT'&&window.chaoxiAuthUser?.id)window.chaoxiClearDiscordProviderToken(window.chaoxiAuthUser.id);
+    publishAuthState(session?.user||null);
+  });
   authClient.auth.getSession().then(({data,error})=>{
     if(error)toast('讀取登入狀態失敗，請重新整理頁面。');
+    if(data?.session?.provider_token)window.chaoxiStoreDiscordProviderToken(data.session);
     publishAuthState(data?.session?.user||null);
   });
 }else{

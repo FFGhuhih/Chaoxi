@@ -141,12 +141,13 @@
         status.classList.add('workspace-gate-status');
         gate.classList.remove('hidden');content.classList.add('hidden');return;
       }
-      if(!session.provider_token){
-        status.textContent='目前登入尚未取得 Discord 成員查詢授權。請先登出，再重新登入並同意伺服器成員查詢權限。';
-        status.classList.add('workspace-gate-status');
-        gate.classList.remove('hidden');content.classList.add('hidden');return;
+      const providerToken=window.chaoxiGetDiscordProviderToken?.(session.user.id,session);
+      if(!providerToken){
+        status.textContent='找不到 Discord 伺服器成員查詢授權。請重新授權一次；之後會在此瀏覽器保存授權，避免每次都重新登入。';
+        status.classList.add('workspace-gate-status');gate.classList.remove('hidden');content.classList.add('hidden');return;
       }
-      const {data,error}=await client.functions.invoke('admin-api',{body:{action:'verifyGuild',guild_id:guildId,provider_access_token:session.provider_token}});
+      const {data,error}=await client.functions.invoke('admin-api',{body:{action:'verifyGuild',guild_id:guildId,provider_access_token:providerToken}});
+      if((error?.context?.status===401||data?.error?.includes('授權已失效'))&&window.chaoxiClearDiscordProviderToken)window.chaoxiClearDiscordProviderToken(session.user.id,providerToken);
       if(error||data?.error)throw new Error(await detailedError(error,data,'無法確認伺服器成員資格。'));
       if(!data.member){
         status.textContent='你尚未加入「'+guildName+'」。請先加入伺服器，再按下方按鈕重新驗證。';
