@@ -114,6 +114,7 @@ Deno.serve(async (req: Request) => {
         workspace_role: workspaceRole?.role || "member",
         site_role: role,
         can_manage: role === "owner" || role === "admin" || workspaceRole?.role === "owner" || workspaceRole?.role === "admin",
+        can_assign_workspace_roles: role === "owner" || role === "admin" || workspaceRole?.role === "owner",
         announcements: announcements || [],
       });
     }
@@ -161,57 +162,61 @@ Deno.serve(async (req: Request) => {
           console.error("Discord role lookup failed:", roleError);
         }
       }
-      const [membersResult, attemptsResult] = await Promise.all([
+      const [membersResult, attemptsResult, rolesResult, announcementsResult] = await Promise.all([
         adminDb.from("studio_workspace_memberships")
           .select("discord_id,display_name,nickname,discord_role_ids,discord_role_names,joined_at,last_verified_at")
           .eq("guild_id", guildId).order("last_verified_at", { ascending: false }).limit(1000),
         guildId === "1279078049035321398"
           ? adminDb.from("quiz_attempts").select("id,discord_id,display_name,category,level,correct_count,total_questions,score,submitted_at,violation_count,sheet_synced").order("submitted_at", { ascending: false }).limit(1000)
           : Promise.resolve({ data: [], error: null }),
+        adminDb.from("studio_workspace_roles").select("discord_id,role").eq("guild_id", guildId),
+        adminDb.from("studio_workspace_announcements").select("id,title,body,published,created_at,updated_at").eq("guild_id", guildId).order("created_at", { ascending: false }).limit(1000),
       ]);
       if (membersResult.error) throw membersResult.error;
       if (attemptsResult.error) throw attemptsResult.error;
+      if (rolesResult.error) throw rolesResult.error;
+      if (announcementsResult.error) throw announcementsResult.error;
+      const workspaceRoles = new Map((rolesResult.data || []).map((item: any) => [String(item.discord_id), item.role]));
       const members = (membersResult.data || []).map((member: any) => ({
         ...member,
+        workspace_role: workspaceRoles.get(String(member.discord_id)) || "member",
         discord_role_names: roleNamesReady
           ? (member.discord_role_ids || []).map((id: string) => roleNames.get(String(id))).filter(Boolean)
           : (member.discord_role_names || []),
       }));
-      return reply({ can_manage: true, discord_role_names_ready: roleNamesReady, members, attempts: attemptsResult.data || [] });
+      return reply({ can_manage: true, can_assign_workspace_roles: role === "owner" || role === "admin" || assignedRole?.role === "owner", discord_role_names_ready: roleNamesReady, members, attempts: attemptsResult.data || [], workspace_roles: rolesResult.data || [], announcements: announcementsResult.data || [] });
     }
 
-    if (role !== "owner" && role !== "admin") {
+    const workspaceScopedAction = ["setWorkspaceRole", "saveWorkspaceAnnouncement", "deleteWorkspaceAnnouncement"].includes(action);
+    if (role !== "owner" && role !== "admin" && !workspaceScopedAction) {
       return reply({ error: "此頁面只開放給 Owner 與 Admin。" }, 403);
     }
 
     if (action === "dashboard") {
-      const [usersResult, attemptsResult, workspaceRolesResult, announcementsResult] = await Promise.all([
+      const [usersResult, workspaceRolesResult] = await Promise.all([
         adminDb.from("studio_profiles")
           .select("discord_id,display_name,role,created_at,last_seen_at")
           .order("last_seen_at", { ascending: false })
-          .limit(1000),
-        adminDb.from("quiz_attempts")
-          .select("id,discord_id,display_name,category,level,correct_count,total_questions,score,submitted_at,sheet_synced,violation_count")
-          .order("submitted_at", { ascending: false })
           .limit(1000),
         adminDb.from("studio_workspace_roles")
           .select("guild_id,discord_id,role,created_at,studio_profiles(display_name)")
           .order("created_at", { ascending: false })
           .limit(1000),
-        adminDb.from("studio_workspace_announcements")
-          .select("id,guild_id,title,body,published,created_at,updated_at")
-          .order("created_at", { ascending: false }).limit(1000),
       ]);
       if (usersResult.error) throw usersResult.error;
-      if (attemptsResult.error) throw attemptsResult.error;
       if (workspaceRolesResult.error) throw workspaceRolesResult.error;
-      if (announcementsResult.error) throw announcementsResult.error;
-      return reply({ role, users: usersResult.data || [], attempts: attemptsResult.data || [], workspace_roles: workspaceRolesResult.data || [], workspace_announcements: announcementsResult.data || [] });
+      return reply({ role, users: usersResult.data || [], workspace_roles: workspaceRolesResult.data || [] });
     }
 
     if (action === "attemptDetails") {
       const attemptId = String(body.attempt_id || "");
       if (!attemptId) return reply({ error: "缺少測驗紀錄 ID。" }, 400);
+      if (role !== "owner" && role !== "admin") {
+        const { data: workspaceRole, error: workspaceRoleError } = await adminDb.from("studio_workspace_roles")
+          .select("role").eq("guild_id", "1279078049035321398").eq("user_id", caller.user.id).maybeSingle();
+        if (workspaceRoleError) throw workspaceRoleError;
+        if (workspaceRole?.role !== "owner" && workspaceRole?.role !== "admin") return reply({ error: "你沒有南迴工作室測驗管理權限。" }, 403);
+      }
       const [attemptResult, answersResult] = await Promise.all([
         adminDb.from("quiz_attempts").select("*").eq("id", attemptId).maybeSingle(),
         adminDb.from("quiz_answers")
@@ -243,46 +248,67 @@ Deno.serve(async (req: Request) => {
       return reply({ role, discord_id: discordId, updated_role: enabled ? "admin" : "user" });
     }
 
-    if (action === "setWorkspaceRole") {
-      if (role !== "owner" && role !== "admin") return reply({ error: "只有網站管理員可以分派工作室管理員與負責人。" }, 403);
+    if (action === "setWorkspaceOwner") {
+      if (role !== "owner") return reply({ error: "只有網站 Owner 可以分派工作室負責人。" }, 403);
       const guildId = String(body.guild_id || "");
       const discordId = String(body.discord_id || "").trim();
-      const workspaceRole = String(body.workspace_role || "none");
+      const enabled = body.enabled === true;
       if (!["1335338341847269426", "1279078049035321398"].includes(guildId)) return reply({ error: "不支援的工作室。" }, 400);
-      if (!discordId || !["owner", "admin", "none"].includes(workspaceRole)) return reply({ error: "請選擇有效的帳號與工作室權限。" }, 400);
+      if (!discordId) return reply({ error: "請選擇有效的帳號。" }, 400);
       const { data: profile, error: profileError } = await adminDb.from("studio_profiles")
         .select("user_id,discord_id").eq("discord_id", discordId).maybeSingle();
       if (profileError) throw profileError;
       if (!profile) return reply({ error: "此使用者尚未登入網站，無法授權。" }, 404);
-      if (workspaceRole === "none") {
-        const { error } = await adminDb.from("studio_workspace_roles").delete().eq("guild_id", guildId).eq("user_id", profile.user_id);
+      if (!enabled) {
+        const { error } = await adminDb.from("studio_workspace_roles").delete().eq("guild_id", guildId).eq("user_id", profile.user_id).eq("role", "owner");
         if (error) throw error;
       } else {
         const { error } = await adminDb.from("studio_workspace_roles").upsert({
-          guild_id: guildId, user_id: profile.user_id, discord_id: discordId, role: workspaceRole, granted_by: caller.user.id,
+          guild_id: guildId, user_id: profile.user_id, discord_id: discordId, role: "owner", granted_by: caller.user.id,
         }, { onConflict: "guild_id,user_id" });
         if (error) throw error;
       }
-      return reply({ guild_id: guildId, discord_id: discordId, workspace_role: workspaceRole });
+      return reply({ guild_id: guildId, discord_id: discordId, workspace_role: enabled ? "owner" : "none" });
     }
 
-    if (action === "saveWorkspaceAnnouncement" || action === "deleteWorkspaceAnnouncement") {
-      if (role !== "owner" && role !== "admin") return reply({ error: "只有網站管理員可以管理工作室公告。" }, 403);
+    if (action === "setWorkspaceRole" || action === "saveWorkspaceAnnouncement" || action === "deleteWorkspaceAnnouncement") {
+      const guildId = String(body.guild_id || "");
+      if (!["1335338341847269426", "1279078049035321398"].includes(guildId)) return reply({ error: "不支援的工作室。" }, 400);
+      const { data: assignedRole, error: assignedRoleError } = await adminDb.from("studio_workspace_roles")
+        .select("role").eq("guild_id", guildId).eq("user_id", caller.user.id).maybeSingle();
+      if (assignedRoleError) throw assignedRoleError;
+      const canManageWorkspace = role === "owner" || role === "admin" || assignedRole?.role === "owner" || assignedRole?.role === "admin";
+      if (!canManageWorkspace) return reply({ error: "你沒有此工作室的管理權限。" }, 403);
+      if (action === "setWorkspaceRole") {
+        const discordId = String(body.discord_id || "").trim();
+        const workspaceRole = String(body.workspace_role || "none");
+        if (!discordId || !["admin", "none"].includes(workspaceRole)) return reply({ error: "工作室專屬頁只能分派或移除工作室管理員；負責人請由網站 Owner 設定。" }, 400);
+        if (role !== "owner" && role !== "admin" && assignedRole?.role !== "owner") return reply({ error: "只有工作室負責人可以分派工作室管理員。" }, 403);
+        const { data: profile, error: profileError } = await adminDb.from("studio_profiles").select("user_id,discord_id").eq("discord_id", discordId).maybeSingle();
+        if (profileError) throw profileError;
+        if (!profile) return reply({ error: "此使用者尚未登入網站，無法授權。" }, 404);
+        if (workspaceRole === "none") {
+          const { error } = await adminDb.from("studio_workspace_roles").delete().eq("guild_id", guildId).eq("user_id", profile.user_id).eq("role", "admin");
+          if (error) throw error;
+        } else {
+          const { error } = await adminDb.from("studio_workspace_roles").upsert({ guild_id: guildId, user_id: profile.user_id, discord_id: discordId, role: "admin", granted_by: caller.user.id }, { onConflict: "guild_id,user_id" });
+          if (error) throw error;
+        }
+        return reply({ guild_id: guildId, discord_id: discordId, workspace_role: workspaceRole });
+      }
       const announcementId = String(body.id || "").trim();
       if (action === "deleteWorkspaceAnnouncement") {
         if (!announcementId) return reply({ error: "缺少公告 ID。" }, 400);
-        const { error } = await adminDb.from("studio_workspace_announcements").delete().eq("id", announcementId);
+        const { error } = await adminDb.from("studio_workspace_announcements").delete().eq("id", announcementId).eq("guild_id", guildId);
         if (error) throw error;
         return reply({ deleted: true });
       }
-      const guildId = String(body.guild_id || "");
       const title = String(body.title || "").trim();
       const announcementBody = String(body.body || "").trim();
-      if (!["1335338341847269426", "1279078049035321398"].includes(guildId)) return reply({ error: "不支援的工作室。" }, 400);
       if (!title || title.length > 160 || !announcementBody || announcementBody.length > 6000) return reply({ error: "公告標題需為 1 至 160 字，內容需為 1 至 6000 字。" }, 400);
       const row = { guild_id: guildId, title, body: announcementBody, published: body.published !== false, updated_at: new Date().toISOString() };
       const result = announcementId
-        ? await adminDb.from("studio_workspace_announcements").update(row).eq("id", announcementId).select("id").maybeSingle()
+        ? await adminDb.from("studio_workspace_announcements").update(row).eq("id", announcementId).eq("guild_id", guildId).select("id").maybeSingle()
         : await adminDb.from("studio_workspace_announcements").insert({ ...row, created_by: caller.user.id }).select("id").single();
       if (result.error) throw result.error;
       return reply({ id: result.data?.id || announcementId, saved: true });

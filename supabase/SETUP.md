@@ -45,4 +45,4 @@ To show Discord role names instead of IDs, add `DISCORD_BOT_TOKEN` in **Edge Fun
 
 ## Access rules
 
-The Discord ID `1091014946554400829` is the fixed Owner. The Owner can grant or revoke website Admin access. Website Owners and Admins can assign workspace Owner/Admin roles to users who have signed in at least once, and publish or remove announcements for either workspace. Workspace Admins and Owners can see linked members in their workspace; only the Nanhui workspace has the developer baseline quiz and its results. The browser cannot directly read or change the protected database tables.
+The Discord ID `1091014946554400829` is the fixed Owner. The Owner can grant or revoke website Admin access and is the only website role that assigns workspace Owners. Website Admins and each workspace Owner can assign workspace Admins from that workspace's management page. Workspace Owners and Admins manage that workspace's announcements there; the Nanhui workspace page also contains the developer baseline results and answer details. The browser cannot directly read or change the protected database tables.
