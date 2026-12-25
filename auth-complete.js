@@ -1,0 +1,33 @@
+(()=>{
+  const title=document.querySelector('#authTitle');
+  const message=document.querySelector('#authMessage');
+  const progress=document.querySelector('#authProgress');
+  const userLine=document.querySelector('#authUser');
+  const client=window.chaoxiSupabase;
+  const params=new URLSearchParams(location.search);
+  const hash=new URLSearchParams(location.hash.slice(1));
+  const providerError=params.get('error_description')||params.get('error')||hash.get('error_description')||hash.get('error');
+  const finish=async()=>{
+    if(providerError)throw new Error(providerError.replaceAll('+',' '));
+    if(!client)throw new Error('登入服務目前無法連線，請返回首頁後再試。');
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    if(!data.session?.user)throw new Error('沒有收到 Discord 登入工作階段，請返回首頁後重新登入。');
+    const identity=data.session.user.identities?.find(item=>item.provider==='discord');
+    const profile=identity?.identity_data||data.session.user.user_metadata||{};
+    const name=profile.global_name||profile.username||profile.preferred_username||'Discord 使用者';
+    title.textContent='登入完成';
+    message.textContent='歡迎回到潮夕工作室，'+name+'。你的 Discord 帳號已完成驗證。';
+    userLine.textContent='已登入 Discord 工作室帳號';
+    userLine.classList.remove('hidden');
+    progress?.classList.add('is-complete');
+    document.body.classList.add('auth-is-complete');
+    document.title='登入完成 | 潮夕工作室';
+  };
+  finish().catch(error=>{
+    title.textContent='登入尚未完成';
+    message.textContent=error?.message||'無法確認登入狀態，請返回首頁後重新登入。';
+    progress?.classList.add('is-error');
+    document.body.classList.add('auth-has-error');
+  });
+})();

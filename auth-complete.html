@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08121b">
+  <title>登入完成 | 潮夕工作室</title>
+  <link rel="stylesheet" href="styles.css?v=auth-complete-2">
+</head>
+<body class="auth-complete-page">
+  <main class="auth-complete-shell">
+    <div class="auth-complete-art" aria-hidden="true">
+      <span class="auth-orbit auth-orbit-one"></span>
+      <span class="auth-orbit auth-orbit-two"></span>
+      <span class="auth-spark auth-spark-one"></span>
+      <span class="auth-spark auth-spark-two"></span>
+      <img src="assets/tide-mark.png" alt="">
+      <img class="auth-coastline" src="assets/auth-coastline.svg" alt="">
+    </div>
+    <section class="auth-complete-card" aria-labelledby="authTitle" aria-live="polite">
+      <img class="auth-card-mark" src="assets/tide-mark.png" alt="潮夕工作室標誌">
+      <p class="eyebrow">CHAOXI STUDIO ACCOUNT</p>
+      <h1 id="authTitle">正在確認登入</h1>
+      <p id="authMessage">正在安全確認你的 Discord 工作室帳號。</p>
+      <div class="auth-progress" id="authProgress" aria-hidden="true"><span></span></div>
+      <div class="auth-user hidden" id="authUser"></div>
+      <a class="primary auth-home-button" href="index.html">
+        <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        返回首頁
+      </a>
+      <p class="auth-footnote">登入狀態已保存在此網站的安全工作階段中。</p>
+    </section>
+    <a class="auth-wordmark" href="index.html"><img src="assets/tide-mark.png" alt=""><span>潮夕工作室<small>CHAOXI STUDIO</small></span></a>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="common.js?v=auth-complete-2"></script>
+  <script src="auth-complete.js?v=auth-complete-2"></script>
+  <script src="motion.js?v=3"></script>
+</body>
+</html>

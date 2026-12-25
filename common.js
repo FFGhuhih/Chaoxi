@@ -9,6 +9,7 @@ if(loginModal){
 }
 const APP_BASE_PATH = location.hostname === 'ffghuhih.github.io' ? '/Chaoxi/' : '/';
 const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
+const AUTH_COMPLETE_URL = new URL('auth-complete.html', SITE_URL).href;
 const OWNER_DISCORD_ID = '1091014946554400829';
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
@@ -178,7 +179,7 @@ document.querySelectorAll('.provider').forEach(button=>button.addEventListener('
   button.disabled=true;
   const {error}=await authClient.auth.signInWithOAuth({
     provider:'discord',
-    options:{redirectTo:SITE_URL,scopes:'identify guilds.members.read'}
+    options:{redirectTo:AUTH_COMPLETE_URL,scopes:'identify guilds.members.read'}
   });
   button.disabled=false;
   if(error)toast('Discord 登入啟動失敗：'+error.message);
