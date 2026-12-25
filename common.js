@@ -1,6 +1,7 @@
 const $ = selector => document.querySelector(selector);
 const loginModal = $('#loginModal');
-const SITE_URL = 'https://ffghuhih.github.io/Chaoxi/';
+const APP_BASE_PATH = location.hostname === 'ffghuhih.github.io' ? '/Chaoxi/' : '/';
+const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
 const OWNER_DISCORD_ID = '1091014946554400829';
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
@@ -37,7 +38,7 @@ async function syncAdminNav(user){
   const link=document.createElement('a');
   link.id='adminNavLink';
   link.className='admin-nav-item';
-  link.href='/Chaoxi/admin/';
+  link.href=APP_BASE_PATH+'admin/';
   link.textContent='管理面板';
   nav.append(link);
 }
@@ -157,10 +158,33 @@ document.querySelectorAll('.provider').forEach(button=>button.addEventListener('
 }));
 
 const cookie=$('#cookie');
-if(cookie&&!localStorage.getItem('chaoxi-cookie-choice'))cookie.classList.remove('hidden');
+const CONSENT_COOKIE='chaoxi-cookie-choice';
+function readCookie(name){
+  const prefix=encodeURIComponent(name)+'=';
+  const item=document.cookie.split('; ').find(part=>part.startsWith(prefix));
+  return item?decodeURIComponent(item.slice(prefix.length)):null;
+}
+function writeConsent(value){
+  const secure=location.protocol==='https:'?'; Secure':'';
+  document.cookie=`${CONSENT_COOKIE}=${encodeURIComponent(value)}; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
+}
+function currentConsent(){
+  const current=readCookie(CONSENT_COOKIE)||readCookie('chaoxi-cookie');
+  if(current==='accepted'||current==='declined')return current;
+  try{
+    const legacy=localStorage.getItem('chaoxi-cookie-choice');
+    if(legacy==='accepted'||legacy==='declined'){
+      writeConsent(legacy);
+      localStorage.removeItem('chaoxi-cookie-choice');
+      return legacy;
+    }
+  }catch(error){console.warn('Local consent migration unavailable:',error)}
+  return null;
+}
+if(cookie&&!currentConsent())cookie.classList.remove('hidden');
 function saveCookieChoice(value){
-  localStorage.setItem('chaoxi-cookie-choice',value);
-  document.cookie=`chaoxi-cookie=${value}; Max-Age=31536000; Path=/; SameSite=Lax; Secure`;
+  writeConsent(value);
+  try{localStorage.removeItem('chaoxi-cookie-choice')}catch{}
   cookie?.classList.add('hidden');
 }
 $('#acceptCookie')?.addEventListener('click',()=>saveCookieChoice('accepted'));
