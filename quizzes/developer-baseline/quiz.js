@@ -3,11 +3,15 @@
   const panel=document.querySelector('#examPanel');
   const levels=D.levels;
   const categoryNames=D.categories.map(c=>c[0]);
-  const savedDraft=localStorage.getItem('chaoxi-baseline-draft');
+  const testMode=Boolean(window.chaoxiTestMode?.active);
+  const quizStorage=testMode?sessionStorage:localStorage;
+  const draftKey=testMode?'chaoxi-test-baseline-draft':'chaoxi-baseline-draft';
+  const submissionKey=testMode?'chaoxi-test-baseline-submission':'chaoxi-baseline-submission';
+  const savedDraft=quizStorage.getItem(draftKey);
   let data=savedDraft?JSON.parse(savedDraft):{answers:{}};
   ['email','robloxId','discordId','examCode'].forEach(key=>delete data[key]);
-  const oldSubmission=localStorage.getItem('chaoxi-baseline-submission');
-  if(oldSubmission){try{const previous=JSON.parse(oldSubmission);['email','robloxId','discordId','examCode'].forEach(key=>delete previous[key]);localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(previous))}catch{localStorage.removeItem('chaoxi-baseline-submission')}}
+  const oldSubmission=quizStorage.getItem(submissionKey);
+  if(oldSubmission){try{const previous=JSON.parse(oldSubmission);['email','robloxId','discordId','examCode'].forEach(key=>delete previous[key]);quizStorage.setItem(submissionKey,JSON.stringify(previous))}catch{quizStorage.removeItem(submissionKey)}}
   const OPENS_AT='2026-12-11T10:00:00.000Z';
   let stage='checking-access', questionSet=[], questionIndex=0, gateTimer=null;
   const backStack=[];
@@ -31,7 +35,7 @@
     if(!data.choiceOrders)data.choiceOrders={};
     move('question');
   }
-  function saveDraft(){localStorage.setItem('chaoxi-baseline-draft',JSON.stringify(data))}
+  function saveDraft(){quizStorage.setItem(draftKey,JSON.stringify(data))}
   function move(nextStage){backStack.push({stage,questionIndex});stage=nextStage;render()}
   function selectedValue(name){return panel.querySelector(`input[name="${name}"]:checked`)?.value}
   function choiceMarkup(name,values,selected){return `<div class="choice-list">${values.map((value,i)=>`<label class="choice-row${selected===value?' selected':''}"><input type="radio" name="${name}" value="${escapeAttr(value)}" ${selected===value?'checked':''}><span>${escapeHtml(value)}</span></label>`).join('')}</div>`}
@@ -122,10 +126,12 @@
           data.score=result.score;
           data.correctCount=result.correct_count;
           data.sheetSynced=result.sheet_synced;
-          localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(data));
-          localStorage.removeItem('chaoxi-baseline-draft');
-          const secure=location.protocol==='https:'?'; Secure':'';
-          document.cookie=`chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax${secure}`;
+          quizStorage.setItem(submissionKey,JSON.stringify(data));
+          quizStorage.removeItem(draftKey);
+          if(!testMode){
+            const secure=location.protocol==='https:'?'; Secure':'';
+            document.cookie=`chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax${secure}`;
+          }
           location.href='result.html';
         }catch(err){
           error(err.message||'提交失敗，請稍後再試。');

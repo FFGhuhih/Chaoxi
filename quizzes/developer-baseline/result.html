@@ -9,7 +9,8 @@
   <div class="modal-backdrop hidden" id="loginModal"><div class="modal"><button class="close" id="closeModal" aria-label="關閉登入視窗" title="關閉登入視窗"><img src="../../assets/close-x.svg" alt="" aria-hidden="true"></button><div class="mono">CHAOXI STUDIO ACCOUNT</div><h2>登入工作室帳號</h2><p>使用 Discord 登入工作室，並由 Supabase 安全驗證。</p><button class="provider" data-provider="Discord">使用 Discord 繼續</button></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../common.js?v=studio-motion-16"></script><script>
     (async()=>{
-      const saved=localStorage.getItem('chaoxi-baseline-submission');
+      const testMode=Boolean(window.chaoxiTestMode?.active);
+      const saved=(testMode?sessionStorage:localStorage).getItem(testMode?'chaoxi-test-baseline-submission':'chaoxi-baseline-submission');
       const title=document.querySelector('#resultTitle');
       const details=document.querySelector('#resultDetails');
       const note=document.querySelector('#resultSyncNote');
@@ -17,14 +18,15 @@
       if(!saved){title.textContent='目前沒有作答記錄';details.innerHTML='<p>請先完成開發人員基準測驗。</p>';return}
       const draft=JSON.parse(saved);
       if(!draft.attemptId||!window.chaoxiSupabase){title.textContent='找不到正式測驗結果';details.innerHTML='<p>請重新登入並完成測驗。</p>';return}
-      title.textContent='正在載入正式成績…';
+      title.textContent=testMode?'測試模式：載入模擬成績…':'正在載入正式成績…';
       await window.chaoxiSupabase.auth.getSession();
       const {data,error}=await window.chaoxiSupabase.functions.invoke('admin-api',{body:{action:'myAttempt',attempt_id:draft.attemptId}});
       if(error||data?.error){title.textContent='無法載入測驗結果';details.textContent=data?.error||error?.message||'請重新登入後再試。';return}
       const result=data.attempt;
-      title.textContent='測驗已完成';
+      title.textContent=testMode?'測試模式：模擬測驗完成':'測驗已完成';
       details.innerHTML=`<div class="result-score">開發專業：${escapeHTML(result.category)}<br>等級：${escapeHTML(result.level)}<br>答對題數：${result.correct_count} / ${result.total_questions}<br>總分：${result.score} / 100<br>每題配分：5 分<br>完成時間：${new Date(result.submitted_at).toLocaleString()}</div>`;
-      if(!result.sheet_synced)note.textContent='成績已儲存在工作室系統，試算表同步尚未完成。';
+      if(testMode)note.textContent='這是本機模擬結果，沒有寫入正式網站或試算表。';
+      else if(!result.sheet_synced)note.textContent='成績已儲存在工作室系統，試算表同步尚未完成。';
     })();
   </script>
 <script src="../../motion.js?v=3"></script></body></html>

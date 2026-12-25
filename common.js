@@ -15,14 +15,72 @@ const OWNER_DISCORD_ID = '1091014946554400829';
 const SITE_VERSION = 'v1.0.0';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
-  const version=document.createElement('span');
+  const version=document.createElement('button');
+  version.type='button';
   version.className='site-version';
   version.textContent='版本 '+SITE_VERSION;
+  version.title='連點十次開啟測試模式';
+  version.setAttribute('aria-label','網站版本 '+SITE_VERSION+'；連點十次開啟測試模式');
   footer.append(version);
 });
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
-const authClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const TEST_MODE_KEY='chaoxi-test-mode-v1';
+const TEST_GUILDS=['1335338341847269426','1279078049035321398'];
+const TEST_IDENTITIES={
+  loggedOut:{key:'loggedOut',label:'無登入',loggedIn:false,role:'user',guilds:[]},
+  loggedIn:{key:'loggedIn',label:'已登入',loggedIn:true,role:'user',guilds:[]},
+  allGuilds:{key:'allGuilds',label:'已登入且加入所有群組',loggedIn:true,role:'user',guilds:TEST_GUILDS},
+  admin:{key:'admin',label:'管理員',loggedIn:true,role:'admin',guilds:TEST_GUILDS},
+  owner:{key:'owner',label:'擁有者',loggedIn:true,role:'owner',guilds:TEST_GUILDS}
+};
+function getTestIdentity(){
+  try{const saved=JSON.parse(sessionStorage.getItem(TEST_MODE_KEY)||'null');return saved?.active&&TEST_IDENTITIES[saved.identity]?TEST_IDENTITIES[saved.identity]:null}catch{return null}
+}
+function saveTestIdentity(identity){sessionStorage.setItem(TEST_MODE_KEY,JSON.stringify({active:true,identity}))}
+function testUser(identity){
+  if(!identity?.loggedIn)return null;
+  const discordId=identity.key==='owner'?OWNER_DISCORD_ID:identity.key==='admin'?'900000000000000002':identity.key==='allGuilds'?'900000000000000003':'900000000000000004';
+  const name=identity.key==='owner'?'測試擁有者':identity.key==='admin'?'測試管理員':identity.key==='allGuilds'?'測試全群組成員':'測試登入使用者';
+  return {id:'test-'+identity.key,identities:[{provider:'discord',provider_id:discordId,identity_data:{provider_id:discordId,username:name,global_name:name}}],user_metadata:{username:name,global_name:name}};
+}
+function createTestClient(){
+  const makeSession=()=>{const identity=getTestIdentity();const user=testUser(identity);return user?{access_token:'test-mode-only',provider_token:'test-mode-only',user}:null};
+  const mock={
+    auth:{
+      getSession:async()=>({data:{session:makeSession()},error:null}),
+      getUser:async()=>({data:{user:makeSession()?.user||null},error:null}),
+      onAuthStateChange:callback=>{queueMicrotask(()=>callback('INITIAL_SESSION',makeSession()));return{data:{subscription:{unsubscribe(){}}}}},
+      signOut:async()=>{saveTestIdentity('loggedOut');location.reload();return{error:null}},
+      signInWithOAuth:async()=>{saveTestIdentity('loggedIn');location.reload();return{data:{},error:null}}
+    },
+    functions:{invoke:async(name,{body={}}={})=>{
+      const identity=getTestIdentity()||TEST_IDENTITIES.loggedOut;
+      const user=testUser(identity);
+      const discordId=user?getDiscordAccount(user).id:'';
+      const canManage=identity.role==='admin'||identity.role==='owner';
+      const joined=identity.guilds.includes(String(body.guild_id||''));
+      const fakeAttempts=[{id:'test-attempt-1001',discord_id:'900000000000000101',display_name:'測試成員甲',category:'建模(Blender)',level:'B:基礎',correct_count:16,total_questions:20,score:80,submitted_at:new Date().toISOString(),violation_count:1,sheet_synced:false}];
+      if(name==='submit-quiz')return{data:{attempt_id:'test-attempt-local',score:80,correct_count:16,sheet_synced:false,test_mode:true},error:null};
+      if(name!=='admin-api')return{data:{test_mode:true},error:null};
+      switch(body.action){
+        case'myRole':return{data:{role:identity.role,test_mode:true},error:null};
+        case'quizStatus':return{data:{role:identity.role,can_start:Boolean(user),opens_at:'2026-12-11T10:00:00.000Z',next_available_at:null,block_reason:null,test_mode:true},error:null};
+        case'verifyGuild':return{data:{member:joined,guild_name:body.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器',discord_id:discordId,display_name:user?getDiscordAccount(user).name:'測試使用者',nickname:null,joined_at:'2026-01-01T00:00:00.000Z',discord_role_names:identity.role==='owner'?['伺服器擁有者']:identity.role==='admin'?['管理員']:identity.key==='allGuilds'?['測試成員']:[],discord_role_names_ready:true,workspace_role:identity.role==='owner'?'owner':identity.role==='admin'?'admin':'member',site_role:identity.role,can_manage:canManage,announcements:[{id:'test-announcement',title:'測試模式公告',body:'這是僅供畫面測試的假資料，不會寫入正式網站。',created_at:new Date().toISOString()}],test_mode:true},error:null};
+        case'workspaceDashboard':return canManage?{data:{can_manage:true,discord_role_names_ready:true,members:[{discord_id:discordId,display_name:'測試管理身分',nickname:null,discord_role_names:identity.role==='owner'?['伺服器擁有者']:['管理員'],joined_at:'2026-01-01T00:00:00.000Z',last_verified_at:new Date().toISOString()},{discord_id:'900000000000000101',display_name:'測試成員甲',nickname:'測試暱稱',discord_role_names:['測試成員'],joined_at:'2026-02-01T00:00:00.000Z',last_verified_at:new Date().toISOString()}],attempts:body.guild_id==='1279078049035321398'?fakeAttempts:[],test_mode:true},error:null}:{data:{error:'你沒有此工作室的管理權限。'},error:null};
+        case'dashboard':return canManage?{data:{role:identity.role,users:[{discord_id:discordId,display_name:'測試管理身分',role:identity.role,created_at:new Date().toISOString(),last_seen_at:new Date().toISOString()},{discord_id:'900000000000000101',display_name:'測試成員甲',role:'user',created_at:new Date().toISOString(),last_seen_at:new Date().toISOString()}],attempts:fakeAttempts,workspace_roles:[],workspace_announcements:[],test_mode:true},error:null}:{data:{error:'測試身分沒有網站管理權限。'},error:null};
+        case'attemptDetails':return{data:{role:identity.role,attempt:{...fakeAttempts[0],integrity_events:[]},answers:[],test_mode:true},error:null};
+        case'myAttempt':return{data:{role:identity.role,attempt:{id:body.attempt_id,category:'建模(Blender)',level:'B:基礎',correct_count:16,total_questions:20,score:80,submitted_at:new Date().toISOString(),sheet_synced:false,test_mode:true}},error:null};
+        case'setAdmin':case'setWorkspaceRole':case'saveWorkspaceAnnouncement':case'deleteWorkspaceAnnouncement':return{data:{saved:true,test_mode:true},error:null};
+        default:return{data:{test_mode:true},error:null};
+      }
+    }}
+  };
+  return mock;
+}
+const activeTestIdentity=getTestIdentity();
+window.chaoxiTestMode=activeTestIdentity?{active:true,identity:activeTestIdentity.key,label:activeTestIdentity.label}:null;
+const authClient = activeTestIdentity?createTestClient():window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.chaoxiSupabase = authClient;
 window.chaoxiAuthUser = null;
 
@@ -76,6 +134,40 @@ function publishAuthState(user){
   document.dispatchEvent(new CustomEvent('chaoxi-auth-changed',{detail:{user:user||null}}));
   syncAdminNav(user||null);
 }
+function closeTestPicker(){document.querySelector('.test-mode-picker')?.remove()}
+function openTestPicker(){
+  closeTestPicker();
+  const overlay=document.createElement('div');
+  overlay.className='test-mode-picker';
+  overlay.innerHTML='<section class="test-mode-dialog" role="dialog" aria-modal="true" aria-labelledby="testModeTitle"><button type="button" class="test-mode-close" aria-label="關閉測試模式選單">關閉</button><p class="eyebrow">LOCAL PREVIEW</p><h2 id="testModeTitle">選擇測試身分</h2><p class="test-mode-description">測試模式使用本機假資料，不連線正式資料服務，也不會寫入正式資料。</p><div class="test-mode-options">'+Object.values(TEST_IDENTITIES).map(item=>'<button type="button" class="test-mode-option" data-test-identity="'+item.key+'"><strong>'+item.label+'</strong><span>'+({loggedOut:'查看未登入狀態',loggedIn:'查看已登入但尚未加入工作室',allGuilds:'查看兩個工作室成員頁',admin:'查看管理面板與管理功能',owner:'查看 Owner 專屬功能'})[item.key]+'</span></button>').join('')+'</div><button type="button" class="test-mode-exit">離開測試模式</button></section>';
+  document.body.append(overlay);
+  overlay.querySelector('.test-mode-close').addEventListener('click',closeTestPicker);
+  overlay.querySelector('.test-mode-exit').addEventListener('click',()=>{sessionStorage.removeItem(TEST_MODE_KEY);location.reload()});
+  overlay.querySelectorAll('[data-test-identity]').forEach(button=>button.addEventListener('click',()=>{saveTestIdentity(button.dataset.testIdentity);location.reload()}));
+  overlay.addEventListener('click',event=>{if(event.target===overlay)closeTestPicker()});
+  overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){closeTestPicker();return}if(event.key!=='Tab')return;const focusable=[...overlay.querySelectorAll('button:not([disabled])')];const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}});
+  overlay.querySelector('.test-mode-close').focus();
+}
+function showTestModeBanner(){
+  if(!window.chaoxiTestMode)return;
+  const banner=document.createElement('aside');
+  banner.className='test-mode-banner';
+  banner.setAttribute('role','status');
+  banner.innerHTML='<strong>測試模式</strong><span>身分：'+window.chaoxiTestMode.label+'；僅使用本機假資料，不會影響正式資料。</span><button type="button" data-test-switch>切換身分</button><button type="button" data-test-exit>退出測試</button>';
+  document.body.insertBefore(banner,document.body.firstChild);
+  banner.querySelector('[data-test-switch]').addEventListener('click',openTestPicker);
+  banner.querySelector('[data-test-exit]').addEventListener('click',()=>{sessionStorage.removeItem(TEST_MODE_KEY);location.reload()});
+}
+showTestModeBanner();
+document.querySelectorAll('.site-version').forEach(button=>{
+  let clicks=0,lastClick=0;
+  button.addEventListener('click',()=>{
+    const now=Date.now();
+    clicks=now-lastClick>2500?1:clicks+1;
+    lastClick=now;
+    if(clicks>=10){clicks=0;openTestPicker()}
+  });
+});
 function getDiscordAccount(user){
   const identity=user?.identities?.find(item=>item.provider==='discord');
   const data=identity?.identity_data||user?.user_metadata||{};
@@ -146,7 +238,7 @@ function initScrollReveal(){
   });
 }
 initScrollReveal();
-localStorage.removeItem('chaoxi-demo-login');
+if(!window.chaoxiTestMode?.active)localStorage.removeItem('chaoxi-demo-login');
 syncLoginButton();
 
 if(authClient){
@@ -217,6 +309,7 @@ function writeConsent(value){
   document.cookie=`${CONSENT_COOKIE}=${encodeURIComponent(value)}; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
 }
 function currentConsent(){
+  if(window.chaoxiTestMode?.active){try{return sessionStorage.getItem('chaoxi-test-cookie-choice')}catch{return null}}
   const current=readCookie(CONSENT_COOKIE)||readCookie('chaoxi-cookie');
   if(current==='accepted'||current==='declined')return current;
   try{
@@ -231,6 +324,7 @@ function currentConsent(){
 }
 if(cookie&&!currentConsent())cookie.classList.remove('hidden');
 function saveCookieChoice(value){
+  if(window.chaoxiTestMode?.active){try{sessionStorage.setItem('chaoxi-test-cookie-choice',value)}catch{}cookie?.classList.add('hidden');return}
   writeConsent(value);
   try{localStorage.removeItem('chaoxi-cookie-choice')}catch{}
   cookie?.classList.add('hidden');
