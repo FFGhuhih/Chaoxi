@@ -33,6 +33,8 @@ supabase functions deploy submit-quiz
 supabase functions deploy admin-api
 ```
 
+The shared Edge Function code allows the production website origins `https://chaoxi-olive.vercel.app` and `https://ffghuhih.github.io`. If deploying through the Supabase Dashboard editor, update the shared `core.ts` CORS helper and redeploy both `admin-api` and `submit-quiz`; Vercel only publishes the website files and does not deploy Supabase Edge Functions.
+
 Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to the functions. Never add the service-role key to GitHub Pages.
 
 ## Access rules

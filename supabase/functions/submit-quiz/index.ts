@@ -2,8 +2,9 @@ import { adminDb, corsHeaders, getCaller, json, syncProfile } from "../_shared/c
 import { appendResults, getAnswerKey } from "../_shared/sheets.ts";
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  const reply = (data: unknown, status = 200) => json(data, status, req);
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   let attemptId: string | null = null;
   try {
     const caller = await getCaller(req);
@@ -15,7 +16,7 @@ Deno.serve(async (req: Request) => {
     const opensAt = new Date("2026-12-11T10:00:00.000Z");
     const isAdmin = role === "admin" || role === "owner";
     if (!isAdmin && Date.now() < opensAt.getTime()) {
-      return json({ error: "測驗將於 2026/12/11 18:00（UTC+8）開放；Admin 與 Owner 可提前開始。", opens_at: opensAt.toISOString() }, 403);
+      return reply({ error: "測驗將於 2026/12/11 18:00（UTC+8）開放；Admin 與 Owner 可提前開始。", opens_at: opensAt.toISOString() }, 403);
     }
     const { data: latestAttempt, error: latestError } = await adminDb.from("quiz_attempts")
       .select("submitted_at").eq("user_id", caller.user.id)
@@ -24,14 +25,14 @@ Deno.serve(async (req: Request) => {
     if (latestAttempt) {
       const nextAttemptAt = new Date(new Date(latestAttempt.submitted_at).getTime() + 24 * 60 * 60 * 1000);
       if (Date.now() < nextAttemptAt.getTime()) {
-        return json({ error: `完成測驗後 24 小時內不能重考，請於 ${nextAttemptAt.toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })} 後再試。`, next_available_at: nextAttemptAt.toISOString() }, 429);
+        return reply({ error: `完成測驗後 24 小時內不能重考，請於 ${nextAttemptAt.toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })} 後再試。`, next_available_at: nextAttemptAt.toISOString() }, 429);
       }
     }
     if (!category || !level || !Array.isArray(answers) || answers.length !== 20) {
-      return json({ error: "提交資料不完整，測驗必須包含 20 題。" }, 400);
+      return reply({ error: "提交資料不完整，測驗必須包含 20 題。" }, 400);
     }
     const key = await getAnswerKey(category, level);
-    if (key.size !== 20) return json({ error: "答案鍵必須恰好有 20 題。" }, 409);
+    if (key.size !== 20) return reply({ error: "答案鍵必須恰好有 20 題。" }, 409);
     const seen = new Set<string>();
     const graded: any[] = [];
     let correctCount = 0;
@@ -40,22 +41,22 @@ Deno.serve(async (req: Request) => {
       const submittedQuestion = String(item.question_text || "");
       const selected = String(item.selected_answer || "");
       if (!questionId || !selected || seen.has(questionId)) {
-        return json({ error: "作答資料有缺漏或重複題目。" }, 400);
+        return reply({ error: "作答資料有缺漏或重複題目。" }, 400);
       }
       seen.add(questionId);
       const answerKey = key.get(questionId);
       if (!answerKey) {
-        return json({
+        return reply({
           error: `答案鍵找不到此題：分類「${category}」、等級「${level}」、題目 ID「${questionId}」、網站題目「${submittedQuestion}」。請確認試算表的題目 ID 與分類/等級。`,
         }, 400);
       }
       if (answerKey.question !== submittedQuestion) {
-        return json({
+        return reply({
           error: `答案鍵題目文字不一致：分類「${category}」、等級「${level}」、題目 ID「${questionId}」；試算表題目「${answerKey.question}」；網站送出題目「${submittedQuestion}」。`,
         }, 400);
       }
       if (!answerKey.options.includes(selected)) {
-        return json({ error: "作答選項與題目不相符，請重新作答。" }, 400);
+        return reply({ error: "作答選項與題目不相符，請重新作答。" }, 400);
       }
       const isCorrect = selected === answerKey.correct;
       const points = isCorrect ? 5 : 0;
@@ -71,7 +72,7 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (seen.size !== key.size || [...key.keys()].some((id) => !seen.has(id))) {
-      return json({ error: "提交題目不完整，請確認 20 題都已作答。" }, 400);
+      return reply({ error: "提交題目不完整，請確認 20 題都已作答。" }, 400);
     }
     const score = correctCount * 5;
     const submittedAt = new Date().toISOString();
@@ -127,7 +128,7 @@ Deno.serve(async (req: Request) => {
       sheet_synced: sheetSynced,
       sheet_sync_error: sheetSyncError,
     }).eq("id", attempt.id);
-    return json({
+    return reply({
       attempt_id: attempt.id,
       score,
       correct_count: correctCount,
@@ -140,7 +141,7 @@ Deno.serve(async (req: Request) => {
     if (attemptId) {
       await adminDb.from("quiz_attempts").delete().eq("id", attemptId);
     }
-    return json({
+    return reply({
       error: err instanceof Error ? err.message : "提交失敗，請稍後再試。",
       attempt_id: attemptId,
     }, 500);

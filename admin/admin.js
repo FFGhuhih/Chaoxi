@@ -33,10 +33,8 @@
       const discordId=String(identity?.provider_id||identityData.provider_id||identityData.sub||identityData.id||'');
       if(discordId==='1091014946554400829'){
         currentRole='owner';
-        renderUsers([]);
-        renderAttempts([]);
-        content.classList.remove('hidden');
-        status.textContent='Owner 管理面板已載入。資料服務尚未部署，因此目前還不能讀取使用者、成績或調整權限。';
+        content.classList.add('hidden');
+        status.textContent='已確認 Owner 身分，但 Supabase 管理資料服務連線失敗。請部署最新版 admin-api，並確認已允許目前網站網域的 CORS。';
       }else{
         content.classList.add('hidden');
         status.textContent=error.message+' 請確認 Supabase 管理函式已部署。';
