@@ -32,8 +32,8 @@
     text('memberWorkspaceRole',data.workspace_role==='owner'?'工作室負責人':data.workspace_role==='admin'?'工作室管理員':'成員');
     text('memberSiteRole',data.site_role==='owner'?'網站 Owner':data.site_role==='admin'?'網站 Admin':'使用者');
     text('memberJoinedAt',date(data.joined_at));
-    const ids=Array.isArray(data.discord_role_ids)?data.discord_role_ids:[];
-    text('memberDiscordRoles',ids.length?ids.join('、'):'一般成員');
+    const names=Array.isArray(data.discord_role_names)?data.discord_role_names:[];
+    text('memberDiscordRoles',data.discord_role_names_ready?(names.length?names.join('、'):'一般成員'):'尚待設定 Discord Bot Token 才能取得名稱');
     text('workspaceRoleBadge',data.workspace_role==='owner'?'工作室負責人':data.workspace_role==='admin'?'工作室管理員':'已驗證成員');
     text('memberVerifiedText','已確認你是「'+guildName+'」伺服器成員。');
     const announcements=document.getElementById('workspaceAnnouncements');
@@ -52,7 +52,7 @@
       if(error||data?.error)throw new Error(await detailedError(error,data,'無法載入工作室管理資料。'));
       const members=data.members||[];
       text('workspaceMemberCount',members.length+' 位');
-      if(body)body.innerHTML=members.map(member=>'<tr><td class="admin-id">'+esc(member.discord_id)+'</td><td>'+esc(member.nickname||member.display_name)+'</td><td>'+esc((member.discord_role_ids||[]).join('、')||'一般成員')+'</td><td>'+esc(date(member.joined_at))+'</td><td>'+esc(date(member.last_verified_at))+'</td></tr>').join('')||'<tr><td colspan="5">尚無已連結成員</td></tr>';
+      if(body)body.innerHTML=members.map(member=>'<tr><td class="admin-id">'+esc(member.discord_id)+'</td><td>'+esc(member.nickname||member.display_name)+'</td><td>'+esc((member.discord_role_names||[]).join('、')||(data.discord_role_names_ready?'一般成員':'需設定 Discord Bot Token'))+'</td><td>'+esc(date(member.joined_at))+'</td><td>'+esc(date(member.last_verified_at))+'</td></tr>').join('')||'<tr><td colspan="5">尚無已連結成員</td></tr>';
       if(guildId==='1279078049035321398'){
         const attempts=data.attempts||[];
         text('workspaceAttemptCount',attempts.length+' 筆');

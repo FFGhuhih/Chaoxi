@@ -16,6 +16,7 @@ create table if not exists public.studio_workspace_memberships (
   display_name text not null,
   nickname text,
   discord_role_ids text[] not null default '{}',
+  discord_role_names text[] not null default '{}',
   joined_at timestamptz,
   last_verified_at timestamptz not null default now(),
   primary key (guild_id, user_id),
@@ -24,6 +25,7 @@ create table if not exists public.studio_workspace_memberships (
 
 create index if not exists studio_workspace_memberships_guild_verified_idx
   on public.studio_workspace_memberships (guild_id, last_verified_at desc);
+alter table public.studio_workspace_memberships add column if not exists discord_role_names text[] not null default '{}';
 
 alter table public.studio_workspace_roles enable row level security;
 alter table public.studio_workspace_memberships enable row level security;

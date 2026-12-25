@@ -10,7 +10,7 @@ In the Supabase Dashboard, open **SQL Editor**, create a query, paste the conten
 
 Run it once. The three tables have Row Level Security enabled and do not grant browser users direct access. The Edge Functions use the server-side service role key.
 
-For workspace member lists, workspace role assignment, and workspace announcements, also run `supabase/migrations/202612250001_workspace_memberships.sql` in SQL Editor. Run each migration only once. The workspace pages need the updated `admin-api` function after this migration is applied.
+For workspace member lists, workspace role assignment, and workspace announcements, also run `supabase/migrations/202612250001_workspace_memberships.sql` in SQL Editor. Run `supabase/migrations/202612250002_workspace_role_names.sql` as well to store the display names for Discord roles. These statements are safe to re-run. The workspace pages need the updated `admin-api` function after the migrations are applied.
 
 When updating `admin-api` in the Supabase Dashboard editor, its file list must contain both `index.ts` and `core.ts`. Use `supabase/functions/admin-api/index.ts` and `supabase/functions/admin-api/core.ts`; the import is relative to the function folder. Deploying only `index.ts` causes a “Module not found” bundle error.
 
@@ -40,6 +40,8 @@ supabase functions deploy admin-api
 The shared Edge Function code allows the production website origins `https://chaoxi-olive.vercel.app` and `https://ffghuhih.github.io`. If deploying through the Supabase Dashboard editor, update the shared `core.ts` CORS helper and redeploy both `admin-api` and `submit-quiz`; Vercel only publishes the website files and does not deploy Supabase Edge Functions.
 
 Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to the functions. Never add the service-role key to GitHub Pages.
+
+To show Discord role names instead of IDs, add `DISCORD_BOT_TOKEN` in **Edge Functions → Secrets**. The bot must be in both workspace servers. The function uses it only to read each server's role list, then translates the member's role IDs to names. Do not paste the token into the site, SQL Editor, or GitHub.
 
 ## Access rules
 

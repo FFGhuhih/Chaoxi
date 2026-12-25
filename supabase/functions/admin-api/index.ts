@@ -56,6 +56,32 @@ Deno.serve(async (req: Request) => {
       const membership = await response.json();
       const discordId = String(caller.discordId);
       const displayName = String(membership.nick || caller.displayName || "Discord 使用者");
+      const botToken = Deno.env.get("DISCORD_BOT_TOKEN") || "";
+      const roleNames = new Map<string, string>();
+      let roleNamesReady = false;
+      if (botToken) {
+        try {
+          const rolesResponse = await fetch("https://discord.com/api/v10/guilds/" + guildId + "/roles", {
+            headers: { Authorization: "Bot " + botToken },
+          });
+          if (rolesResponse.ok) {
+            const roles = await rolesResponse.json();
+            if (Array.isArray(roles)) {
+              for (const item of roles) roleNames.set(String(item.id), String(item.name));
+              roleNamesReady = true;
+            }
+          } else {
+            console.error("Discord role lookup failed:", guildId, rolesResponse.status);
+          }
+        } catch (roleError) {
+          console.error("Discord role lookup failed:", roleError);
+        }
+      }
+      const discordRoleNames = roleNamesReady
+        ? (Array.isArray(membership.roles) ? membership.roles : [])
+          .map((id: string) => roleNames.get(String(id)))
+          .filter((name: string | undefined): name is string => Boolean(name))
+        : [];
       const { error: membershipError } = await adminDb.from("studio_workspace_memberships").upsert({
         guild_id: guildId,
         user_id: caller.user.id,
@@ -63,6 +89,7 @@ Deno.serve(async (req: Request) => {
         display_name: displayName,
         nickname: membership.nick || null,
         discord_role_ids: Array.isArray(membership.roles) ? membership.roles : [],
+        discord_role_names: discordRoleNames,
         joined_at: membership.joined_at || null,
         last_verified_at: new Date().toISOString(),
       }, { onConflict: "guild_id,user_id" });
@@ -82,6 +109,8 @@ Deno.serve(async (req: Request) => {
         nickname: membership.nick || null,
         joined_at: membership.joined_at || null,
         discord_role_ids: Array.isArray(membership.roles) ? membership.roles : [],
+        discord_role_names: discordRoleNames,
+        discord_role_names_ready: roleNamesReady,
         workspace_role: workspaceRole?.role || "member",
         site_role: role,
         can_manage: role === "owner" || role === "admin" || workspaceRole?.role === "owner" || workspaceRole?.role === "admin",
@@ -111,9 +140,30 @@ Deno.serve(async (req: Request) => {
       if (assignedRoleError) throw assignedRoleError;
       const canManage = role === "owner" || role === "admin" || assignedRole?.role === "owner" || assignedRole?.role === "admin";
       if (!canManage) return reply({ error: "你沒有此工作室的管理權限。" }, 403);
+      const botToken = Deno.env.get("DISCORD_BOT_TOKEN") || "";
+      const roleNames = new Map<string, string>();
+      let roleNamesReady = false;
+      if (botToken) {
+        try {
+          const roleResponse = await fetch("https://discord.com/api/v10/guilds/" + guildId + "/roles", {
+            headers: { Authorization: "Bot " + botToken },
+          });
+          if (roleResponse.ok) {
+            const roles = await roleResponse.json();
+            if (Array.isArray(roles)) {
+              for (const item of roles) roleNames.set(String(item.id), String(item.name));
+              roleNamesReady = true;
+            }
+          } else {
+            console.error("Discord role lookup failed:", guildId, roleResponse.status);
+          }
+        } catch (roleError) {
+          console.error("Discord role lookup failed:", roleError);
+        }
+      }
       const [membersResult, attemptsResult] = await Promise.all([
         adminDb.from("studio_workspace_memberships")
-          .select("discord_id,display_name,nickname,discord_role_ids,joined_at,last_verified_at")
+          .select("discord_id,display_name,nickname,discord_role_ids,discord_role_names,joined_at,last_verified_at")
           .eq("guild_id", guildId).order("last_verified_at", { ascending: false }).limit(1000),
         guildId === "1279078049035321398"
           ? adminDb.from("quiz_attempts").select("id,discord_id,display_name,category,level,correct_count,total_questions,score,submitted_at,violation_count,sheet_synced").order("submitted_at", { ascending: false }).limit(1000)
@@ -121,7 +171,13 @@ Deno.serve(async (req: Request) => {
       ]);
       if (membersResult.error) throw membersResult.error;
       if (attemptsResult.error) throw attemptsResult.error;
-      return reply({ can_manage: true, members: membersResult.data || [], attempts: attemptsResult.data || [] });
+      const members = (membersResult.data || []).map((member: any) => ({
+        ...member,
+        discord_role_names: roleNamesReady
+          ? (member.discord_role_ids || []).map((id: string) => roleNames.get(String(id))).filter(Boolean)
+          : (member.discord_role_names || []),
+      }));
+      return reply({ can_manage: true, discord_role_names_ready: roleNamesReady, members, attempts: attemptsResult.data || [] });
     }
 
     if (role !== "owner" && role !== "admin") {
