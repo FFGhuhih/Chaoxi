@@ -7,12 +7,18 @@
   const params=new URLSearchParams(location.search);
   const hash=new URLSearchParams(location.hash.slice(1));
   const providerError=params.get('error_description')||params.get('error')||hash.get('error_description')||hash.get('error');
+  const ticketKey='chaoxi-auth-redirect-once';
+  let ticket=null;
+  try{ticket=sessionStorage.getItem(ticketKey);sessionStorage.removeItem(ticketKey)}catch{}
   const finish=async()=>{
+    const ticketTime=Number(ticket?.split('.')[0]);
+    if(!ticket||!Number.isFinite(ticketTime)||Date.now()-ticketTime>15*60*1000)throw new Error('這個登入完成頁已使用或已過期。請返回首頁重新登入。');
     if(providerError)throw new Error(providerError.replaceAll('+',' '));
     if(!client)throw new Error('登入服務目前無法連線，請返回首頁後再試。');
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
     if(!data.session?.user)throw new Error('沒有收到 Discord 登入工作階段，請返回首頁後重新登入。');
+    history.replaceState(null,'',location.pathname);
     const identity=data.session.user.identities?.find(item=>item.provider==='discord');
     const profile=identity?.identity_data||data.session.user.user_metadata||{};
     const name=profile.global_name||profile.username||profile.preferred_username||'Discord 使用者';

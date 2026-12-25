@@ -10,6 +10,7 @@ if(loginModal){
 const APP_BASE_PATH = location.hostname === 'ffghuhih.github.io' ? '/Chaoxi/' : '/';
 const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
 const AUTH_COMPLETE_URL = new URL('auth-complete.html', SITE_URL).href;
+const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const OWNER_DISCORD_ID = '1091014946554400829';
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
@@ -177,12 +178,21 @@ document.querySelectorAll('.provider').forEach(button=>button.addEventListener('
     return;
   }
   button.disabled=true;
+  const redirectTicket=`${Date.now()}.${crypto.randomUUID?.()||Math.random().toString(36).slice(2)}`;
+  try{sessionStorage.setItem(AUTH_REDIRECT_ONCE_KEY,redirectTicket)}catch{
+    button.disabled=false;
+    toast('瀏覽器未允許暫存登入回跳狀態，請檢查網站 Cookie 與儲存權限。');
+    return;
+  }
   const {error}=await authClient.auth.signInWithOAuth({
     provider:'discord',
     options:{redirectTo:AUTH_COMPLETE_URL,scopes:'identify guilds.members.read'}
   });
-  button.disabled=false;
-  if(error)toast('Discord 登入啟動失敗：'+error.message);
+  if(error){
+    sessionStorage.removeItem(AUTH_REDIRECT_ONCE_KEY);
+    button.disabled=false;
+    toast('Discord 登入啟動失敗：'+error.message);
+  }
 }));
 
 const cookie=$('#cookie');
