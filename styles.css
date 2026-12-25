@@ -604,3 +604,9 @@ body.attempt-modal-open{overflow:hidden}
  .portal-header .portal-actions .account-area{max-width:58vw}
  .portal-header .portal-actions .login-pill{position:static!important;display:inline-flex!important;align-items:center;justify-content:center;min-width:76px;min-height:40px;height:40px;padding:0 14px;line-height:1.2}
 }
+/* The GPU ocean is created only after test-mode identity selection. */
+html.chaoxi-test-ocean-active{background:#07141c}
+body.chaoxi-test-ocean{background:transparent}
+.test-mode-ocean-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.58;mix-blend-mode:screen;pointer-events:none}
+body.chaoxi-test-ocean>:not(.test-mode-ocean-canvas){position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.test-mode-ocean-canvas{opacity:.3}}

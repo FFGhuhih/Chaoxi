@@ -2,6 +2,12 @@
 
 靜態網站介面原型，可部署至 GitHub Pages。
 
+## 測試模式海景背景
+- `realistic-ocean/` 保存 VGPU registry 的 `example:realistic-ocean` 範例來源；已核對 registry manifest 的 SHA-256，範例含 MIT 授權檔。
+- `src/test-mode-ocean.ts` 只在 `common.js` 偵測到測試模式後動態載入，正式模式不建立 WebGPU 裝置，也不載入海景 bundle。
+- `npm run build` 會用 Vite 和 `@vgpu/wgsl` 編譯 WGSL，更新根目錄的 `test-mode-ocean.bundle.js`，並把網站靜態頁面與 bundle 複製到 `dist/` 供 Vercel 部署。
+- 背景在離開頁面或 WebGPU 裝置遺失時停止動畫並釋放海景資源、畫布表面和 GPU 裝置。瀏覽器不支援 WebGPU 或初始化失敗時，網站其他功能照常使用。
+
 ## 頁面
 - `index.html`：潮汐工作室首頁
 - `quizzes/index.html`：測驗目錄

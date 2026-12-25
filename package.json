@@ -1,0 +1,14 @@
+{
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:ocean && node scripts/copy-site.mjs",
+    "build:ocean": "vite build"
+  },
+  "dependencies": {
+    "vgpu": "^0.7.1"
+  },
+  "devDependencies": {
+    "@vgpu/wgsl": "^0.7.1",
+    "vite": "^8.4.6"
+  }
+}
