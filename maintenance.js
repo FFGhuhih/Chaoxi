@@ -13,7 +13,7 @@
       const {data,error}=await window.chaoxiSupabase.functions.invoke('admin-api',{body:{action:'siteStatus'}});
       if(error)throw error;
       if(!data?.maintenance_enabled){location.replace(new URL(new URLSearchParams(location.search).get('from')||'index.html',location.href).href);return}
-      message.textContent=data.reason||'目前正在進行維護，請稍後再回來。';
+      message.textContent=data.reason||'網站目前維護中。';
       if(data.opens_at){windowBox.classList.remove('hidden');time.textContent=new Date(data.opens_at).toLocaleString('zh-TW',{dateStyle:'long',timeStyle:'short'});updateCountdown(data.opens_at);timer=setInterval(()=>updateCountdown(data.opens_at),1000)}
     }catch(error){message.textContent='目前無法讀取維護公告，請稍後再試。';console.error('停站狀態讀取失敗：',error)}
   }
