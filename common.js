@@ -14,7 +14,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v1.8.0';
+const SITE_VERSION = 'v0.0.01';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
   const version=document.createElement('button');
@@ -99,6 +99,13 @@ function createTestClient(){
 const activeTestIdentity=getTestIdentity();
 window.chaoxiTestMode=activeTestIdentity?{active:true,identity:activeTestIdentity.key,label:activeTestIdentity.label}:null;
 import(new URL(APP_BASE_PATH+'ocean-background.bundle.js',location.origin).href).catch(error=>console.warn('海景背景載入失敗：',error));
+if(!window.chaoxiTestMode?.active&&location.hostname.endsWith('vercel.app')){
+  window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
+  const analyticsScript=document.createElement('script');
+  analyticsScript.defer=true;
+  analyticsScript.src='/_vercel/insights/script.js';
+  document.head.append(analyticsScript);
+}
 const authClient = activeTestIdentity?createTestClient():window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 window.chaoxiSupabase = authClient;
 window.chaoxiAuthUser = null;
@@ -143,6 +150,8 @@ window.chaoxiClearDiscordProviderToken=(userId,rejectedToken=null)=>{
 function toast(message){
   const el=document.createElement('div');
   el.className='toast';
+  el.setAttribute('role','status');
+  el.setAttribute('aria-live','polite');
   el.textContent=message;
   document.body.append(el);
   setTimeout(()=>el.remove(),4200);
@@ -151,11 +160,13 @@ function openLogin(){
   if(!loginModal)return;
   loginReturnFocus=document.activeElement;
   loginModal.classList.remove('hidden');
+  document.body.classList.add('login-modal-open');
   requestAnimationFrame(()=>loginModal.querySelector('button:not([disabled]),a[href],input:not([disabled])')?.focus());
 }
 function closeLogin(){
   if(!loginModal)return;
   loginModal.classList.add('hidden');
+  document.body.classList.remove('login-modal-open');
   if(loginReturnFocus instanceof HTMLElement)loginReturnFocus.focus();
 }
 let adminNavCheckedUser='';

@@ -9,6 +9,19 @@ Deno.serve(async (req: Request) => {
     const role = await syncProfile(caller);
     const body = await req.json();
     const action = String(body.action || "myRole");
+    const writeAudit = async (event: { action: string; targetDiscordId?: string; targetDisplayName?: string; guildId?: string; details?: Record<string, unknown> }) => {
+      const { error } = await adminDb.from("studio_admin_audit_logs").insert({
+        actor_user_id: caller.user.id,
+        actor_discord_id: caller.discordId,
+        actor_display_name: caller.displayName,
+        action: event.action,
+        target_discord_id: event.targetDiscordId || null,
+        target_display_name: event.targetDisplayName || null,
+        guild_id: event.guildId || null,
+        details: event.details || {},
+      });
+      if (error) console.error("admin audit log insert failed:", error);
+    };
 
     if (action === "myRole") return reply({ role });
 
@@ -208,6 +221,18 @@ Deno.serve(async (req: Request) => {
       return reply({ role, users: usersResult.data || [], workspace_roles: workspaceRolesResult.data || [] });
     }
 
+    if (action === "adminLogs") {
+      const { data, error } = await adminDb.from("studio_admin_audit_logs")
+        .select("id,actor_discord_id,actor_display_name,action,target_discord_id,target_display_name,guild_id,details,created_at")
+        .order("created_at", { ascending: false }).limit(300);
+      if (error) throw error;
+      const guildNames: Record<string, string> = {
+        "1335338341847269426": "潮夕工作室",
+        "1279078049035321398": "南迴鐵路模擬器",
+      };
+      return reply({ logs: (data || []).map((item: any) => ({ ...item, guild_name: guildNames[String(item.guild_id || "")] || null })) });
+    }
+
     if (action === "attemptDetails") {
       const attemptId = String(body.attempt_id || "");
       if (!attemptId) return reply({ error: "缺少測驗紀錄 ID。" }, 400);
@@ -238,13 +263,14 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "不能變更 Owner 權限。" }, 400);
       }
       const { data: profile, error: profileError } = await adminDb
-        .from("studio_profiles").select("user_id,discord_id").eq("discord_id", discordId).maybeSingle();
+        .from("studio_profiles").select("user_id,discord_id,display_name").eq("discord_id", discordId).maybeSingle();
       if (profileError) throw profileError;
       if (!profile) return reply({ error: "此使用者尚未登入網站，無法授權。" }, 404);
       const { error } = await adminDb.from("studio_profiles")
         .update({ role: enabled ? "admin" : "user" })
         .eq("user_id", profile.user_id);
       if (error) throw error;
+      await writeAudit({ action: enabled ? "admin.granted" : "admin.revoked", targetDiscordId: discordId, targetDisplayName: profile.display_name, details: { role: enabled ? "admin" : "user" } });
       return reply({ role, discord_id: discordId, updated_role: enabled ? "admin" : "user" });
     }
 
@@ -256,7 +282,7 @@ Deno.serve(async (req: Request) => {
       if (!["1335338341847269426", "1279078049035321398"].includes(guildId)) return reply({ error: "不支援的工作室。" }, 400);
       if (!discordId) return reply({ error: "請選擇有效的帳號。" }, 400);
       const { data: profile, error: profileError } = await adminDb.from("studio_profiles")
-        .select("user_id,discord_id").eq("discord_id", discordId).maybeSingle();
+        .select("user_id,discord_id,display_name").eq("discord_id", discordId).maybeSingle();
       if (profileError) throw profileError;
       if (!profile) return reply({ error: "此使用者尚未登入網站，無法授權。" }, 404);
       if (!enabled) {
@@ -271,6 +297,7 @@ Deno.serve(async (req: Request) => {
         }, { onConflict: "guild_id,user_id" });
         if (error) throw error;
       }
+      await writeAudit({ action: enabled ? "workspace.owner.assigned" : "workspace.owner.removed", targetDiscordId: discordId, targetDisplayName: profile.display_name, guildId });
       return reply({ guild_id: guildId, discord_id: discordId, workspace_role: enabled ? "owner" : "none" });
     }
 
