@@ -49,8 +49,10 @@ async function start(): Promise<void> {
     const size = (): [number, number] => [output.size[0], output.size[1]];
     ocean = await createRealisticOcean(gpu, {
       size: size(),
-      sunDirection: [-0.35, 0.42, -0.84],
-      cloudCoverage: 0.34,
+      sunDirection: [Math.cos(2.6 * Math.PI / 180), Math.sin(2.6 * Math.PI / 180), 0],
+      windSpeed: 4,
+      cloudCoverage: 0.77,
+      exposure: 1.3,
       bloomIntensity: 0.018,
     });
     if (stopped || disposed) { cleanup(); return; }

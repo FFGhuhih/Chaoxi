@@ -22915,11 +22915,13 @@ var s5 = !1, c5;
 		if (n = await e5(t, {
 			size: l(),
 			sunDirection: [
-				-.35,
-				.42,
-				-.84
+				Math.cos(2.6 * Math.PI / 180),
+				Math.sin(2.6 * Math.PI / 180),
+				0
 			],
-			cloudCoverage: .34,
+			windSpeed: 4,
+			cloudCoverage: .77,
+			exposure: 1.3,
 			bloomIntensity: .018
 		}), s5 || o) {
 			s();
