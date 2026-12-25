@@ -1,4 +1,6 @@
 const $ = selector => document.querySelector(selector);
+console.log('%c停手！','color:#ff2525;font-size:42px;font-weight:900;text-shadow:1px 1px 0 #111,2px 2px 0 #111');
+console.log('%c這是瀏覽器提供給開發人員使用的工具。請勿在此貼上陌生人提供的程式碼或指令，否則可能讓對方操作你的帳號，或取得 Discord 登入工作階段。官方人員不會要求你貼上程式碼。','color:#f2f2f2;font-size:16px;font-weight:600;line-height:1.6');
 const loginModal = $('#loginModal');
 let loginReturnFocus=null;
 if(loginModal){
@@ -14,7 +16,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.10';
+const SITE_VERSION = 'v0.0.11';
 const isMaintenancePage=document.body.dataset.maintenancePage==='true';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
