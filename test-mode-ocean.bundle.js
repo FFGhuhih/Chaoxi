@@ -22915,9 +22915,9 @@ var s5 = !1, c5;
 		if (n = await e5(t, {
 			size: l(),
 			sunDirection: [
-				Math.cos(2.6 * Math.PI / 180),
+				0,
 				Math.sin(2.6 * Math.PI / 180),
-				0
+				-Math.cos(2.6 * Math.PI / 180)
 			],
 			windSpeed: 4,
 			cloudCoverage: .77,
