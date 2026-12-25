@@ -46,3 +46,7 @@ To show Discord role names instead of IDs, add `DISCORD_BOT_TOKEN` in **Edge Fun
 ## Access rules
 
 The Discord ID `1091014946554400829` is the fixed Owner. The Owner can grant or revoke website Admin access and is the only website role that assigns workspace Owners. Website Admins and each workspace Owner can assign workspace Admins from that workspace's management page. Workspace Owners and Admins manage that workspace's announcements there; the Nanhui workspace page also contains the developer baseline results and answer details. The browser cannot directly read or change the protected database tables.
+
+## Vercel Web Analytics in the admin panel
+
+The Admin analytics page reads the last seven days of production Web Analytics through Vercel's Web Analytics API. Add a Vercel access token as an Edge Function secret named `VERCEL_ACCESS_TOKEN` (the token must be allowed to read the `chaoxi` project under team slug `ffghuhih`), then deploy the updated `admin-api` function. Keep this token in Supabase Secrets; never put it in site JavaScript or commit it. Web Analytics must also be enabled for the Vercel project.

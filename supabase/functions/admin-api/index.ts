@@ -241,6 +241,44 @@ Deno.serve(async (req: Request) => {
       return reply({ logs: (data || []).map((item: any) => ({ ...item, guild_name: guildNames[String(item.guild_id || "")] || null })) });
     }
 
+    if (action === "vercelAnalytics") {
+      const vercelToken = Deno.env.get("VERCEL_ACCESS_TOKEN") || "";
+      if (!vercelToken) return reply({ error: "尚未設定 VERCEL_ACCESS_TOKEN。請將 Vercel API Token 加到 Supabase Edge Functions Secrets。" }, 503);
+      const until = new Date();
+      const since = new Date(until.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const query = (endpoint: string, extra: Record<string, string> = {}) => {
+        const url = new URL("https://api.vercel.com/v1/query/web-analytics/visits/" + endpoint);
+        url.searchParams.set("projectId", "chaoxi");
+        url.searchParams.set("slug", "ffghuhih");
+        url.searchParams.set("since", since.toISOString());
+        url.searchParams.set("until", until.toISOString());
+        for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, value);
+        return fetch(url, { headers: { Authorization: "Bearer " + vercelToken } });
+      };
+      const [countResponse, pagesResponse] = await Promise.all([
+        query("count"),
+        query("aggregate", { by: "requestPath", limit: "8" }),
+      ]);
+      if (!countResponse.ok || !pagesResponse.ok) {
+        const failed = !countResponse.ok ? countResponse : pagesResponse;
+        const status = failed.status;
+        console.error("Vercel Web Analytics query failed:", status, await failed.text());
+        if (status === 401 || status === 403) return reply({ error: "Vercel Analytics API 拒絕存取。請確認 Token 可讀取 chaoxi 專案，且 Web Analytics 已啟用。" }, 502);
+        if (status === 404) return reply({ error: "找不到 Vercel chaoxi 專案或 Analytics 尚未啟用；請確認專案與團隊 slug。" }, 502);
+        return reply({ error: "Vercel Analytics 暫時無法提供資料（HTTP " + status + "）。" }, 502);
+      }
+      const [countResult, pagesResult] = await Promise.all([countResponse.json(), pagesResponse.json()]);
+      const totals = countResult?.data || {};
+      const pages = Array.isArray(pagesResult?.data) ? pagesResult.data : [];
+      return reply({
+        since: since.toISOString(),
+        until: until.toISOString(),
+        visitors: Number(totals.visitors || 0),
+        pageviews: Number(totals.pageviews || 0),
+        top_pages: pages.map((item: any) => ({ path: String(item.requestPath || item.route || "(首頁)"), visitors: Number(item.visitors || 0), pageviews: Number(item.pageviews || 0) })),
+      });
+    }
+
     if (action === "attemptDetails") {
       const attemptId = String(body.attempt_id || "");
       if (!attemptId) return reply({ error: "缺少測驗紀錄 ID。" }, 400);

@@ -1,7 +1,7 @@
 (function(){
   const $=selector=>document.querySelector(selector);
   const status=$('#adminStatus'),content=$('#adminContent'),errorBox=$('#adminPageError');
-  let currentRole='user',dashboard=null,loadedLogs=false;
+  let currentRole='user',dashboard=null,loadedLogs=false,loadedAnalytics=false;
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const date=value=>value?new Date(value).toLocaleString('zh-TW',{dateStyle:'medium',timeStyle:'short'}):'—';
   function showTestCode(){const output=$('#testAccessCode');if(output)output.textContent=getOrCreateTestCode()}
@@ -42,6 +42,22 @@
     document.querySelectorAll('[data-admin-route]').forEach(link=>link.classList.toggle('is-active',link.dataset.adminRoute===name));
     if(name==='test-mode')showTestCode();
     if(name==='logs'&&!loadedLogs)loadLogs();
+    if(name==='analytics'&&!loadedAnalytics)loadAnalytics();
+  }
+  async function loadAnalytics(){
+    loadedAnalytics=true;
+    const errorNode=$('#analyticsError'),visitors=$('#analyticsVisitors'),pageviews=$('#analyticsPageviews'),topPages=$('#analyticsTopPages');
+    errorNode.textContent='';visitors.textContent='…';pageviews.textContent='…';topPages.innerHTML='<li>正在讀取 Vercel Analytics…</li>';
+    try{
+      const data=await call('vercelAnalytics'),number=value=>new Intl.NumberFormat('zh-TW').format(Number(value||0));
+      visitors.textContent=number(data.visitors);pageviews.textContent=number(data.pageviews);
+      topPages.innerHTML=(data.top_pages||[]).map(item=>'<li><span title="'+esc(item.path)+'">'+esc(item.path)+'</span><strong>'+number(item.pageviews)+' 次</strong></li>').join('')||'<li>目前沒有頁面瀏覽資料</li>';
+      $('#analyticsUpdated').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+    }catch(error){
+      visitors.textContent='—';pageviews.textContent='—';topPages.innerHTML='<li>尚無分析資料</li>';
+      errorNode.textContent=error.message||'無法載入 Vercel Analytics。';
+      $('#analyticsUpdated').textContent='載入失敗';loadedAnalytics=false;
+    }
   }
   async function loadLogs(){
     loadedLogs=true;const body=$('#logsBody'),note=$('#logsNote');
@@ -73,6 +89,7 @@
   window.addEventListener('hashchange',()=>showRoute(routeName()));
   $('#refreshDashboard')?.addEventListener('click',load);
   $('#refreshLogs')?.addEventListener('click',()=>{loadedLogs=false;loadLogs()});
+  $('#refreshAnalytics')?.addEventListener('click',()=>{loadedAnalytics=false;loadAnalytics()});
   $('#regenerateTestCode')?.addEventListener('click',()=>{const current=getOrCreateTestCode();localStorage.setItem('chaoxi-test-access-code-v1',generateTestCode(current));showTestCode()});
   window.addEventListener('storage',event=>{if(event.key==='chaoxi-test-access-code-v1')showTestCode()});
   document.addEventListener('click',async event=>{
