@@ -12,6 +12,14 @@ const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
 const AUTH_COMPLETE_URL = new URL('auth-complete.html', SITE_URL).href;
 const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const OWNER_DISCORD_ID = '1091014946554400829';
+const SITE_VERSION = 'v1.0.0';
+document.querySelectorAll('.site-footer').forEach(footer=>{
+  if(footer.querySelector('.site-version'))return;
+  const version=document.createElement('span');
+  version.className='site-version';
+  version.textContent='版本 '+SITE_VERSION;
+  footer.append(version);
+});
 const SUPABASE_URL = 'https://bjnjkmgldlfnxnvkzceq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_etIMNzxEiievRyg1szGpfA_yEPumVtN';
 const authClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);

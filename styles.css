@@ -503,6 +503,7 @@ body.attempt-modal-open{overflow:hidden}
 .portal-header .nav-group{padding-bottom:8px;margin-bottom:-8px}
 .portal-header .nav-submenu{top:100%}
 .portal-header .nav-submenu::before{content:"";position:absolute;top:-12px;left:0;right:0;height:12px;background:transparent}
+.site-footer .site-version{margin-left:auto;color:#84939d;font:10px var(--mono);letter-spacing:.06em;white-space:nowrap}
 @media(max-width:760px){
  .portal-header{height:auto;min-height:0;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:12px 16px}
  .portal-header .portal-brand{min-width:0;grid-column:1;grid-row:1;gap:9px}
