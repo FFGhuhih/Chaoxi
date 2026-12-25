@@ -445,3 +445,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .workspace-gate-panel .eyebrow{margin-top:18px}
 .cookie{transform:none;max-width:600px}
 @media(max-width:760px){.workspace-dashboard{min-height:0}.workspace-gate-panel{align-content:start}.cookie{transform:none;width:calc(100% - 24px)}}
+/* Motion refinements and mobile control layout */
+.home-hero-art{isolation:isolate}
+.home-hero-art::after{content:"";position:absolute;inset:4%;z-index:-1;pointer-events:none;opacity:.55;background-image:radial-gradient(circle,#efd1a2 0 1.4px,transparent 2px),radial-gradient(circle,#9bc8c8 0 1px,transparent 1.8px),radial-gradient(circle,#ffffff 0 1px,transparent 1.7px);background-size:97px 83px,131px 109px,173px 127px;background-position:12px 10px,49px 26px,70px 60px;animation:particleDrift 18s linear infinite}
+@keyframes particleDrift{to{background-position:109px 93px,180px 135px,243px 187px}}
+.workspace-card{isolation:isolate}
+.workspace-card::after{content:"";position:absolute;inset:-1px;z-index:0;padding:1px;border-radius:inherit;pointer-events:none;opacity:0;background:conic-gradient(from 0deg,transparent 0 62%,#e9bc81 70%,#91c6c4 76%,transparent 86% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;transition:opacity .25s}
+.workspace-card:hover::after,.workspace-card:focus-visible::after{opacity:.8;animation:beamOrbit 3.4s linear infinite}
+@keyframes beamOrbit{to{rotate:1turn}}
+.workspace-card>*{z-index:1}
+@media(max-width:760px){
+ .portal-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px}
+ .portal-brand{grid-column:1;grid-row:1}
+ .portal-nav{display:contents}
+ .nav-links{grid-column:1/-1;grid-row:2;width:100%;overflow-x:auto;flex-wrap:nowrap}
+ .portal-actions{grid-column:2;grid-row:1;align-self:center;margin:0}
+ .portal-actions .account-area{max-width:48vw}
+ .workspace-gate-panel .dashboard-actions{display:grid;grid-template-columns:1fr;width:100%}
+ .workspace-gate-panel .dashboard-actions>*{width:100%;min-width:0;white-space:normal;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){.home-hero-art::after{animation:none}.workspace-card:hover::after,.workspace-card:focus-visible::after{animation:none}}
+@media(max-width:760px){.portal-actions{position:fixed;top:11px;right:14px;z-index:40;margin:0}.portal-actions .login-pill{min-height:36px;padding:0 13px}}

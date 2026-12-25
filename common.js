@@ -1,5 +1,12 @@
 const $ = selector => document.querySelector(selector);
 const loginModal = $('#loginModal');
+let loginReturnFocus=null;
+if(loginModal){
+  const heading=loginModal.querySelector('h2');
+  if(heading){heading.id=heading.id||'loginModalHeading';loginModal.setAttribute('aria-labelledby',heading.id)}
+  loginModal.setAttribute('role','dialog');
+  loginModal.setAttribute('aria-modal','true');
+}
 const APP_BASE_PATH = location.hostname === 'ffghuhih.github.io' ? '/Chaoxi/' : '/';
 const SITE_URL = new URL(APP_BASE_PATH, location.origin).href;
 const OWNER_DISCORD_ID = '1091014946554400829';
@@ -16,7 +23,17 @@ function toast(message){
   document.body.append(el);
   setTimeout(()=>el.remove(),4200);
 }
-function openLogin(){loginModal?.classList.remove('hidden')}
+function openLogin(){
+  if(!loginModal)return;
+  loginReturnFocus=document.activeElement;
+  loginModal.classList.remove('hidden');
+  requestAnimationFrame(()=>loginModal.querySelector('button:not([disabled]),a[href],input:not([disabled])')?.focus());
+}
+function closeLogin(){
+  if(!loginModal)return;
+  loginModal.classList.add('hidden');
+  if(loginReturnFocus instanceof HTMLElement)loginReturnFocus.focus();
+}
 let adminNavCheckedUser='';
 async function syncAdminNav(user){
   document.querySelector('#adminNavLink')?.remove();
@@ -140,8 +157,18 @@ $('#loginOpen')?.addEventListener('click',async()=>{
   }else openLogin();
 });
 $('#heroLogin')?.addEventListener('click',openLogin);
-$('#closeModal')?.addEventListener('click',()=>loginModal?.classList.add('hidden'));
-loginModal?.addEventListener('click',e=>{if(e.target===loginModal)loginModal.classList.add('hidden')});
+$('#closeModal')?.addEventListener('click',closeLogin);
+loginModal?.addEventListener('click',e=>{if(e.target===loginModal)closeLogin()});
+document.addEventListener('keydown',event=>{
+  if(!loginModal||loginModal.classList.contains('hidden'))return;
+  if(event.key==='Escape'){event.preventDefault();closeLogin();return}
+  if(event.key!=='Tab')return;
+  const focusable=[...loginModal.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])')];
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+});
 
 document.querySelectorAll('.provider').forEach(button=>button.addEventListener('click',async()=>{
   if(!authClient){
@@ -158,6 +185,8 @@ document.querySelectorAll('.provider').forEach(button=>button.addEventListener('
 }));
 
 const cookie=$('#cookie');
+cookie?.setAttribute('role','region');
+cookie?.setAttribute('aria-label','Cookie 選擇');
 const CONSENT_COOKIE='chaoxi-cookie-choice';
 function readCookie(name){
   const prefix=encodeURIComponent(name)+'=';

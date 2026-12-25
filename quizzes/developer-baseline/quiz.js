@@ -124,7 +124,8 @@
           data.sheetSynced=result.sheet_synced;
           localStorage.setItem('chaoxi-baseline-submission',JSON.stringify(data));
           localStorage.removeItem('chaoxi-baseline-draft');
-          document.cookie='chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax; Secure';
+          const secure=location.protocol==='https:'?'; Secure':'';
+          document.cookie=`chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax${secure}`;
           location.href='result.html';
         }catch(err){
           error(err.message||'提交失敗，請稍後再試。');
