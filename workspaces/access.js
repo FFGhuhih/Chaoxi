@@ -159,7 +159,10 @@
       const allowed=['overview','announcements','quiz','management'];
       selectView(allowed.includes(requested)&&root.querySelector('[data-workspace-view="'+requested+'"]')?requested:'overview');
     }catch(error){
-      status.textContent=error.message||'驗證失敗，請稍後重試。';
+      const message=error.message||'驗證失敗，請稍後重試。';
+      status.textContent=message==='管理操作失敗。'
+        ?'成員驗證連線成功，但資料庫查詢失敗。請管理員確認已套用 Supabase migration「202612250001_workspace_memberships.sql」，並查看 admin-api 函式記錄。'
+        :message;
       status.classList.add('workspace-gate-status');gate.classList.remove('hidden');content.classList.add('hidden');
     }finally{checking=false;retry?.removeAttribute('disabled')}
   }
