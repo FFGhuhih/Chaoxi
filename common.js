@@ -14,7 +14,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.09';
+const SITE_VERSION = 'v0.0.10';
 const isMaintenancePage=document.body.dataset.maintenancePage==='true';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
@@ -330,6 +330,8 @@ initScrollReveal();
 if(!window.chaoxiTestMode?.active)localStorage.removeItem('chaoxi-demo-login');
 syncLoginButton();
 
+let maintenancePollTimer=null;
+let maintenancePollRunning=false;
 if(authClient){
   authClient.auth.onAuthStateChange((event,session)=>{
     if(session?.provider_token)window.chaoxiStoreDiscordProviderToken(session);
@@ -341,6 +343,9 @@ if(authClient){
     if(data?.session?.provider_token)window.chaoxiStoreDiscordProviderToken(data.session);
     publishAuthState(data?.session?.user||null);
     checkMaintenanceAccess(data?.session?.user||null);
+    if(!window.chaoxiTestMode?.active&&!isMaintenancePage&&!location.pathname.endsWith('/auth-complete.html')){
+      maintenancePollTimer=setInterval(()=>checkMaintenanceAccess(window.chaoxiAuthUser),1000);
+    }
   });
 }else{
   console.error('Supabase JS client did not load.');
@@ -348,6 +353,8 @@ if(authClient){
 
 async function checkMaintenanceAccess(user){
   if(!authClient||window.chaoxiTestMode?.active||document.body.dataset.maintenancePage==='true'||location.pathname.endsWith('/auth-complete.html')||location.pathname.endsWith('/maintenance.html'))return;
+  if(maintenancePollRunning)return;
+  maintenancePollRunning=true;
   try{
     const {data,error}=await authClient.functions.invoke('admin-api',{body:{action:'siteStatus'}});
     if(error||!data?.maintenance_enabled)return;
@@ -357,6 +364,7 @@ async function checkMaintenanceAccess(user){
     const target=location.pathname+location.search+location.hash;
     location.replace(new URL('maintenance.html?from='+encodeURIComponent(target),SITE_URL).href);
   }catch(error){console.warn('停站狀態檢查失敗：',error)}
+  finally{maintenancePollRunning=false}
 }
 
 $('#loginOpen')?.addEventListener('click',async()=>{
