@@ -34,9 +34,9 @@
   }
   function renderMetrics(users,roles){
     const owners=roles.filter(item=>item.role==='owner').length,admins=users.filter(item=>item.role==='admin'||item.role==='owner').length;
-    for(const id of ['overviewUsers','analyticsUsers'])$('#'+id).textContent=String(users.length);
-    for(const id of ['overviewOwners','analyticsOwners'])$('#'+id).textContent=String(owners);
-    for(const id of ['overviewAdmins','analyticsAdmins'])$('#'+id).textContent=String(admins);
+    $('#overviewUsers').textContent=String(users.length);
+    $('#overviewOwners').textContent=String(owners);
+    $('#overviewAdmins').textContent=String(admins);
   }
   function routeName(){const name=location.hash.slice(1);return ['overview','users','owners','test-mode','logs','analytics','maintenance'].includes(name)?name:'overview'}
   function showRoute(name){
