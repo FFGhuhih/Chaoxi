@@ -27,6 +27,13 @@
   }
   function renderWorkspaceOwners(roles,users){
     const owners=roles.filter(item=>item.role==='owner');
+    const userSelect=$('#workspaceOwnerUser');
+    const previousSelection=userSelect.value;
+    userSelect.innerHTML='<option value="">選擇已登入使用者</option>'+users.map(user=>'<option value="'+esc(user.discord_id)+'">'+esc(user.display_name)+' · '+esc(user.discord_id)+'</option>').join('');
+    if(users.some(user=>String(user.discord_id)===previousSelection))userSelect.value=previousSelection;
+    userSelect.disabled=currentRole!=='owner';
+    $('#workspaceOwnerGuild').disabled=currentRole!=='owner';
+    $('#workspaceOwnerForm').querySelector('button[type="submit"]').disabled=currentRole!=='owner';
     $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td><td>'+(currentRole==='owner'?'<button class="admin-action" data-workspace-owner-remove="'+esc(item.guild_id)+'" data-discord-id="'+esc(item.discord_id)+'">刪除負責人</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="5">尚未設定工作室負責人</td></tr>';
   }
   async function load(){
@@ -52,6 +59,17 @@
     showTestCode();
   });
   window.addEventListener('storage',event=>{if(event.key==='chaoxi-test-access-code-v1')showTestCode()});
+  $('#workspaceOwnerForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),output=$('#workspaceOwnerStatus');
+    button.disabled=true;output.textContent='正在新增工作室負責人…';
+    try{
+      await call('setWorkspaceOwner',{guild_id:$('#workspaceOwnerGuild').value,discord_id:$('#workspaceOwnerUser').value,enabled:true});
+      output.textContent='工作室負責人已更新；原負責人已轉為工作室管理員。';
+      await load();
+    }catch(error){output.textContent=error.message||'負責人設定失敗。'}
+    finally{button.disabled=currentRole!=='owner'}
+  });
   document.addEventListener('click',async event=>{
     const removeOwner=event.target.closest('[data-workspace-owner-remove]');
     if(removeOwner){
