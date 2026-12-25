@@ -4,11 +4,13 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
   const reply = (data: unknown, status = 200) => json(data, status, req);
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  let requestAction = "unknown";
   try {
     const caller = await getCaller(req);
     const role = await syncProfile(caller);
     const body = await req.json();
     const action = String(body.action || "myRole");
+    requestAction = action;
     const writeAudit = async (event: { action: string; targetDiscordId?: string; targetDisplayName?: string; guildId?: string; details?: Record<string, unknown> }) => {
       const { error } = await adminDb.from("studio_admin_audit_logs").insert({
         actor_user_id: caller.user.id,
@@ -346,7 +348,16 @@ Deno.serve(async (req: Request) => {
 
     return reply({ error: "未知管理操作。" }, 400);
   } catch (err) {
-    console.error("admin-api:", err);
-    return reply({ error: err instanceof Error ? err.message : "管理操作失敗。" }, 500);
+    console.error("admin-api action failed:", requestAction, err);
+    const failure = err && typeof err === "object" ? err as { code?: unknown; message?: unknown } : null;
+    const code = String(failure?.code || "");
+    if (code === "42P01" || code === "PGRST205") {
+      return reply({ error: "資料庫缺少工作室資料表。請先在 Supabase SQL Editor 執行 202612250001_workspace_memberships.sql，再重新部署 admin-api。" }, 500);
+    }
+    if (code === "42703" || code === "PGRST204") {
+      return reply({ error: "工作室資料表欄位尚未更新。請依序套用 workspace_memberships 與 workspace_role_names migrations，再重新部署 admin-api。" }, 500);
+    }
+    const message = failure?.message;
+    return reply({ error: typeof message === "string" && message.trim() ? message : `管理操作失敗（${requestAction}）。請查看 Supabase 的 admin-api 函式記錄。` }, 500);
   }
 });
