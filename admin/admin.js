@@ -3,6 +3,8 @@
   const status=$('#adminStatus');
   const content=$('#adminContent');
   const modal=$('#attemptModal');
+  const attemptDetail=$('#attemptDetail');
+  let attemptReturnFocus=null;
   let currentRole='user';
 
   function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -59,11 +61,26 @@
   async function showAttempt(id){
     try{
       const data=await call('attemptDetails',{attempt_id:id});
-      $('#attemptHeading').textContent=esc(data.attempt.display_name)+' 的作答明細';
-      const events=data.attempt.integrity_events||[];$('#attemptDetail').innerHTML='<p>'+esc(data.attempt.category)+' · '+esc(data.attempt.level)+' · '+esc(data.attempt.score)+' / 100</p><h3>離開頁面／切換頁面紀錄：'+esc(data.attempt.violation_count||0)+' 次</h3>'+(events.length?'<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>觸發時間</th><th>觸發方式</th><th>位置</th></tr></thead><tbody>'+events.map(event=>'<tr><td>'+esc(date(event.triggered_at))+'</td><td>'+esc(event.trigger)+'</td><td>'+esc(event.stage==='question'?'第 '+(event.question_number||'?')+' 題':'最後確認頁')+'</td></tr>').join('')+'</tbody></table></div>':'<p>本次沒有離頁或切頁紀錄。</p>')+'<h3>作答明細</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>題目</th><th>作答</th><th>正解</th><th>得分</th></tr></thead><tbody>'+(data.answers||[]).map(row=>'<tr><td>'+esc(row.question_text)+'</td><td>'+esc(row.selected_answer)+'</td><td>'+esc(row.correct_answer)+'</td><td>'+(row.is_correct?'5 / 5':'0 / 5')+'</td></tr>').join('')+'</tbody></table></div>';
+      const attempt=data.attempt;
+      const events=attempt.integrity_events||[];
+      const answers=data.answers||[];
+      const correct=Number(attempt.correct_count)||0;
+      const violations=Number(attempt.violation_count)||0;
+      $('#attemptHeading').textContent=(attempt.display_name||'使用者')+' 的作答明細';
+      attemptDetail.innerHTML='<div class="attempt-meta"><span>'+esc(attempt.category)+'</span><span>'+esc(attempt.level)+'</span><span>'+esc(date(attempt.submitted_at))+'</span></div>'+
+        '<section class="attempt-stats" aria-label="測驗摘要"><article><span>總分</span><strong>'+esc(attempt.score)+'<small> / 100</small></strong></article><article><span>答對題數</span><strong>'+correct+'<small> / '+esc(attempt.total_questions||20)+'</small></strong></article><article><span>離開／切換頁面</span><strong>'+violations+'<small> 次</small></strong></article></section>'+
+        '<section class="attempt-section"><div class="attempt-section-head"><div><p class="eyebrow">INTEGRITY LOG</p><h3>離開頁面／切換頁面紀錄</h3></div><span>'+events.length+' 筆</span></div>'+(events.length?'<div class="attempt-event-list">'+events.map((event,index)=>'<article class="attempt-event"><span class="attempt-event-index">'+String(index+1).padStart(2,'0')+'</span><div><strong>'+esc(event.trigger)+'</strong><span>'+esc(event.stage==='question'?'第 '+(event.question_number||'?')+' 題':'最後確認頁')+'</span></div><time>'+esc(date(event.triggered_at))+'</time></article>').join('')+'</div>':'<p class="attempt-empty">本次沒有離頁或切頁紀錄。</p>')+'</section>'+
+        '<section class="attempt-section"><div class="attempt-section-head"><div><p class="eyebrow">ANSWER REVIEW</p><h3>作答明細</h3></div><span>'+answers.length+' 題</span></div><div class="attempt-filters" role="group" aria-label="篩選題目"><button type="button" class="active" data-answer-filter="all">全部題目</button><button type="button" data-answer-filter="wrong">只看錯題</button></div><div class="attempt-answer-list">'+answers.map((row,index)=>'<article class="attempt-answer-card '+(row.is_correct?'is-correct':'is-wrong')+'" data-answer-correct="'+Boolean(row.is_correct)+'"><div class="attempt-answer-top"><span class="attempt-question-index">第 '+String(index+1).padStart(2,'0')+' 題</span><span class="attempt-result-pill">'+(row.is_correct?'答對':'待檢視')+'</span></div><h4>'+esc(row.question_text)+'</h4><div class="attempt-answer-grid"><div><span>使用者作答</span><strong>'+esc(row.selected_answer)+'</strong></div><div><span>正確答案</span><strong>'+esc(row.correct_answer)+'</strong></div></div><div class="attempt-answer-score">得分 <strong>'+esc(row.points_earned??(row.is_correct?5:0))+' / '+esc(row.points_possible??5)+'</strong></div></article>').join('')+'</div></section>';
+      attemptReturnFocus=document.activeElement;
       modal.classList.remove('hidden');
+      modal.setAttribute('role','dialog');
+      modal.setAttribute('aria-modal','true');
+      modal.setAttribute('aria-labelledby','attemptHeading');
+      document.body.classList.add('attempt-modal-open');
+      $('#attemptClose').focus();
     }catch(error){status.textContent=error.message}
   }
+  function closeAttempt(){modal.classList.add('hidden');document.body.classList.remove('attempt-modal-open');if(attemptReturnFocus instanceof HTMLElement)attemptReturnFocus.focus()}
   document.addEventListener('click',async event=>{
     const adminButton=event.target.closest('[data-admin-id]');
     const attemptButton=event.target.closest('[data-attempt-id]');
@@ -73,8 +90,23 @@
       catch(error){status.textContent=error.message;adminButton.disabled=false}
     }else if(attemptButton)await showAttempt(attemptButton.dataset.attemptId);
   });
-  $('#attemptClose')?.addEventListener('click',()=>modal.classList.add('hidden'));
-  modal?.addEventListener('click',event=>{if(event.target===modal)modal.classList.add('hidden')});
+  $('#attemptClose')?.addEventListener('click',closeAttempt);
+  modal?.addEventListener('click',event=>{if(event.target===modal)closeAttempt()});
+  modal?.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();closeAttempt();return}
+    if(event.key!=='Tab')return;
+    const focusable=[...modal.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')];
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+  attemptDetail?.addEventListener('click',event=>{
+    const filter=event.target.closest('[data-answer-filter]');
+    if(!filter)return;
+    attemptDetail.querySelectorAll('[data-answer-filter]').forEach(button=>button.classList.toggle('active',button===filter));
+    attemptDetail.querySelectorAll('.attempt-answer-card').forEach(card=>{card.hidden=filter.dataset.answerFilter==='wrong'&&card.dataset.answerCorrect==='true'});
+  });
   document.addEventListener('chaoxi-auth-changed',()=>load());
   load();
 })();
