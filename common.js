@@ -14,7 +14,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.04';
+const SITE_VERSION = 'v0.0.05';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
   const version=document.createElement('button');
@@ -184,7 +184,7 @@ async function syncAdminNav(user){
       role=data.role;
     }catch(error){adminNavCheckedUser='';console.warn('Admin role check unavailable:',error);return}
   }
-  if(!['owner','admin'].includes(role)||window.chaoxiAuthUser?.id!==user.id)return;
+  if(!['owner','developer','chief_admin','admin'].includes(role)||window.chaoxiAuthUser?.id!==user.id)return;
   const nav=document.querySelector('.nav-links')||document.querySelector('.nav');
   if(!nav)return;
   const link=document.createElement('a');
@@ -253,7 +253,7 @@ document.querySelectorAll('.site-version').forEach(button=>{
     const now=Date.now();
     clicks=now-lastClick>2500?1:clicks+1;
     lastClick=now;
-    if(clicks>=10){clicks=0;openTestCodePrompt()}
+    if(clicks>=10){clicks=0;if(document.body.dataset.maintenancePage==='true')openLogin();else openTestCodePrompt()}
   });
 });
 function getDiscordAccount(user){
@@ -339,9 +339,23 @@ if(authClient){
     if(error)toast('讀取登入狀態失敗，請重新整理頁面。');
     if(data?.session?.provider_token)window.chaoxiStoreDiscordProviderToken(data.session);
     publishAuthState(data?.session?.user||null);
+    checkMaintenanceAccess(data?.session?.user||null);
   });
 }else{
   console.error('Supabase JS client did not load.');
+}
+
+async function checkMaintenanceAccess(user){
+  if(!authClient||window.chaoxiTestMode?.active||document.body.dataset.maintenancePage==='true'||location.pathname.endsWith('/auth-complete.html')||location.pathname.endsWith('/maintenance.html'))return;
+  try{
+    const {data,error}=await authClient.functions.invoke('admin-api',{body:{action:'siteStatus'}});
+    if(error||!data?.maintenance_enabled)return;
+    let roles=[];
+    if(user){const result=await authClient.functions.invoke('admin-api',{body:{action:'myRole'}});if(!result.error)roles=result.data?.roles||[]}
+    if(roles.includes('owner')||roles.includes('tester'))return;
+    const target=location.pathname+location.search+location.hash;
+    location.replace(new URL('maintenance.html?from='+encodeURIComponent(target),SITE_URL).href);
+  }catch(error){console.warn('停站狀態檢查失敗：',error)}
 }
 
 $('#loginOpen')?.addEventListener('click',async()=>{
@@ -376,6 +390,10 @@ document.querySelectorAll('.provider').forEach(button=>button.addEventListener('
     button.disabled=false;
     toast('瀏覽器未允許暫存登入回跳狀態，請檢查網站 Cookie 與儲存權限。');
     return;
+  }
+  if(document.body.dataset.maintenancePage==='true'){
+    try{sessionStorage.setItem('chaoxi-maintenance-return',new URLSearchParams(location.search).get('from')||'index.html')}
+    catch{toast('瀏覽器未允許暫存登入返回位置。');button.disabled=false;return}
   }
   const {error}=await authClient.auth.signInWithOAuth({
     provider:'discord',

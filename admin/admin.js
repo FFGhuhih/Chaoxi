@@ -19,11 +19,13 @@
   }
   function renderUsers(users){
     $('#userCount').textContent=users.length+' 位使用者';
-    $('#roleHeader').textContent=currentRole==='owner'?'調整權限':'管理';
+    $('#roleHeader').textContent=currentRole==='owner'?'網站身分組':'管理';
     $('#usersBody').innerHTML=users.map(user=>{
-      const admin=user.role==='admin';
-      const action=currentRole==='owner'&&user.discord_id!=='1091014946554400829'?'<button class="admin-action" data-admin-id="'+esc(user.discord_id)+'" data-enabled="'+(!admin)+'">'+(admin?'撤銷 Admin':'授予 Admin')+'</button>':'—';
-      return '<tr><td class="admin-id">'+esc(user.discord_id)+'</td><td>'+esc(user.display_name)+'</td><td>'+(user.discord_id==='1091014946554400829'?'Owner':admin?'Admin':'使用者')+'</td><td>'+esc(date(user.last_seen_at))+'</td><td>'+action+'</td></tr>';
+      const roles=user.site_roles||['visitor'];
+      const roleNames={owner:'擁有者',developer:'開發者',chief_admin:'首席管理員',admin:'管理員',tester:'測試員',visitor:'訪客'};
+      const badges=roles.map(role=>'<span class="site-role-badge role-'+esc(role)+'">'+esc(roleNames[role]||role)+'</span>').join(' ');
+      const action=currentRole==='owner'&&user.discord_id!=='1091014946554400829'?'<button class="admin-action" type="button" data-role-editor="'+esc(user.discord_id)+'">編輯身分組</button>':'固定';
+      return '<tr><td class="admin-id">'+esc(user.discord_id)+'</td><td>'+esc(user.display_name)+'</td><td class="site-role-cell">'+badges+'</td><td>'+esc(date(user.last_seen_at))+'</td><td>'+action+'</td></tr>';
     }).join('')||'<tr><td colspan="5">尚無使用者紀錄</td></tr>';
   }
   function renderWorkspaceOwners(roles,users){
@@ -36,13 +38,19 @@
     for(const id of ['overviewOwners','analyticsOwners'])$('#'+id).textContent=String(owners);
     for(const id of ['overviewAdmins','analyticsAdmins'])$('#'+id).textContent=String(admins);
   }
-  function routeName(){const name=location.hash.slice(1);return ['overview','users','owners','test-mode','logs','analytics'].includes(name)?name:'overview'}
+  function routeName(){const name=location.hash.slice(1);return ['overview','users','owners','test-mode','logs','analytics','maintenance'].includes(name)?name:'overview'}
   function showRoute(name){
     document.querySelectorAll('[data-admin-view]').forEach(view=>view.classList.toggle('hidden',view.dataset.adminView!==name));
     document.querySelectorAll('[data-admin-route]').forEach(link=>link.classList.toggle('is-active',link.dataset.adminRoute===name));
     if(name==='test-mode')showTestCode();
     if(name==='logs'&&!loadedLogs)loadLogs();
     if(name==='analytics'&&!loadedAnalytics)loadAnalytics();
+    if(name==='maintenance')loadMaintenanceSettings();
+  }
+  async function loadMaintenanceSettings(){
+    const enabled=$('#maintenanceEnabled'),reason=$('#maintenanceReason'),opensAt=$('#maintenanceOpensAt'),note=$('#maintenanceSettingsStatus');
+    if(!enabled||enabled.dataset.loaded==='true')return;
+    try{const data=await call('siteStatus');enabled.checked=Boolean(data.maintenance_enabled);reason.value=data.reason||'';opensAt.value=data.opens_at?new Date(data.opens_at).toISOString().slice(0,16):'';enabled.dataset.loaded='true';note.textContent='目前設定已載入。'}catch(error){note.textContent=error.message}
   }
   async function loadAnalytics(){
     loadedAnalytics=true;
@@ -78,8 +86,8 @@
       errorBox.textContent='';
       if(!window.chaoxiAuthUser){content.classList.add('hidden');status.textContent='請先使用 Discord 登入。';return}
       const roleData=await call('myRole');currentRole=roleData.role;
-      if(!['owner','admin'].includes(currentRole)){content.classList.add('hidden');status.textContent='你的帳號沒有管理面板權限。';return}
-      status.textContent=currentRole==='owner'?'Owner 管理面板':'Admin 管理面板';
+      if(!['owner','developer','chief_admin','admin'].includes(currentRole)){content.classList.add('hidden');status.textContent='你的帳號沒有管理面板權限。';return}
+      status.textContent=({owner:'擁有者',developer:'開發者',chief_admin:'首席管理員',admin:'管理員'})[currentRole]+' 管理面板';
       dashboard=await call('dashboard');
       renderUsers(dashboard.users||[]);renderWorkspaceOwners(dashboard.workspace_roles||[],dashboard.users||[]);renderMetrics(dashboard.users||[],dashboard.workspace_roles||[]);
       content.classList.remove('hidden');showRoute(routeName());
@@ -90,12 +98,22 @@
   $('#refreshDashboard')?.addEventListener('click',load);
   $('#refreshLogs')?.addEventListener('click',()=>{loadedLogs=false;loadLogs()});
   $('#refreshAnalytics')?.addEventListener('click',()=>{loadedAnalytics=false;loadAnalytics()});
+  $('#maintenanceSettingsForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();const note=$('#maintenanceSettingsStatus'),button=event.submitter;button.disabled=true;note.textContent='正在儲存…';
+    try{const raw=$('#maintenanceOpensAt').value;await call('updateSiteSettings',{maintenance_enabled:$('#maintenanceEnabled').checked,reason:$('#maintenanceReason').value,opens_at:raw?new Date(raw).toISOString():null});note.textContent='停站設定已儲存。';loadedLogs=false}
+    catch(error){note.textContent=error.message||'儲存失敗。'}finally{button.disabled=false}
+  });
   $('#regenerateTestCode')?.addEventListener('click',()=>{const current=getOrCreateTestCode();localStorage.setItem('chaoxi-test-access-code-v1',generateTestCode(current));showTestCode()});
   window.addEventListener('storage',event=>{if(event.key==='chaoxi-test-access-code-v1')showTestCode()});
   document.addEventListener('click',async event=>{
-    const button=event.target.closest('[data-admin-id]');if(!button)return;button.disabled=true;
-    try{await call('setAdmin',{discord_id:button.dataset.adminId,enabled:button.dataset.enabled==='true'});loadedLogs=false;await load()}
-    catch(error){errorBox.textContent=error.message;button.disabled=false}
+    const button=event.target.closest('[data-role-editor]');if(!button)return;
+    const user=dashboard?.users?.find(item=>item.discord_id===button.dataset.roleEditor);if(!user)return;
+    const available=[['developer','開發者'],['chief_admin','首席管理員'],['admin','管理員'],['tester','測試員']];
+    const selected=new Set(user.site_roles||[]);
+    const roles=available.map(([key,label])=>'<label class="role-option"><input type="checkbox" value="'+key+'" '+(selected.has(key)?'checked':'')+'><span>'+label+'</span></label>').join('');
+    const overlay=document.createElement('div');overlay.className='role-editor-overlay';overlay.innerHTML='<section class="role-editor" role="dialog" aria-modal="true" aria-labelledby="roleEditorTitle"><button class="close" type="button" aria-label="關閉">×</button><p class="eyebrow">SITE ROLES</p><h2 id="roleEditorTitle">'+esc(user.display_name)+' 的身分組</h2><p>身分組可重複配置。訪客為預設基礎身分；擁有者固定且不可變更。</p><div class="role-options">'+roles+'</div><p class="role-editor-error" role="alert"></p><button type="button" class="admin-action role-save">儲存身分組</button></section>';
+    document.body.append(overlay);overlay.querySelector('.close').onclick=()=>overlay.remove();overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove()});
+    overlay.querySelector('.role-save').onclick=async()=>{const save=overlay.querySelector('.role-save');save.disabled=true;try{const values=[...overlay.querySelectorAll('input:checked')].map(input=>input.value);await call('setSiteRoles',{discord_id:user.discord_id,roles:values});overlay.remove();loadedLogs=false;await load()}catch(error){overlay.querySelector('.role-editor-error').textContent=error.message;save.disabled=false}};
   });
   document.addEventListener('chaoxi-auth-changed',load);
   load();

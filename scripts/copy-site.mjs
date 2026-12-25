@@ -9,6 +9,7 @@ mkdirSync(output, { recursive: true });
 
 for (const file of [
   'index.html', 'announcements.html', 'auth-complete.html', 'auth-complete.js',
+  '404.html', 'maintenance.html', 'maintenance.js',
   'common.js', 'motion.js', 'styles.css', 'ocean-background.bundle.js',
 ]) {
   cpSync(resolve(root, file), resolve(output, file));

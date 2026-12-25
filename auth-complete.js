@@ -19,6 +19,16 @@
     if(error)throw error;
     if(!data.session?.user)throw new Error('沒有收到 Discord 登入工作階段，請返回首頁後重新登入。');
     window.chaoxiStoreDiscordProviderToken?.(data.session);
+    let maintenanceReturn=null;
+    try{maintenanceReturn=sessionStorage.getItem('chaoxi-maintenance-return');sessionStorage.removeItem('chaoxi-maintenance-return')}catch{}
+    if(maintenanceReturn){
+      const roleResult=await client.functions.invoke('admin-api',{body:{action:'myRole'}});
+      if(roleResult.error||!['owner','tester'].some(role=>(roleResult.data?.roles||[]).includes(role)))throw new Error('目前只有測試員與擁有者可以在停站期間查看網站。');
+      const target=new URL(maintenanceReturn,location.origin+location.pathname.replace(/auth-complete\.html$/,''));
+      if(target.origin!==location.origin)throw new Error('登入返回位置無效。');
+      location.replace(target.href);
+      return;
+    }
     history.replaceState(null,'',location.pathname);
     const identity=data.session.user.identities?.find(item=>item.provider==='discord');
     const profile=identity?.identity_data||data.session.user.user_metadata||{};

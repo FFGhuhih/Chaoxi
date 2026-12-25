@@ -6,11 +6,32 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   let requestAction = "unknown";
   try {
-    const caller = await getCaller(req);
-    const role = await syncProfile(caller);
     const body = await req.json();
     const action = String(body.action || "myRole");
     requestAction = action;
+    if (action === "siteStatus") {
+      const { data, error } = await adminDb.from("studio_site_settings")
+        .select("maintenance_enabled,maintenance_reason,opens_at,updated_at")
+        .eq("setting_key", "global").maybeSingle();
+      if (error) throw error;
+      return reply({ maintenance_enabled: Boolean(data?.maintenance_enabled), reason: data?.maintenance_reason || "", opens_at: data?.opens_at || null, updated_at: data?.updated_at || null });
+    }
+    const caller = await getCaller(req);
+    const legacyRole = await syncProfile(caller);
+    let siteRoles: string[];
+    if (isOwner(caller.discordId)) {
+      siteRoles = ["owner"];
+    } else {
+      const { data: assignedRoles, error: assignedRolesError } = await adminDb.from("studio_user_roles")
+        .select("role_key").eq("user_id", caller.user.id);
+      if (assignedRolesError) throw assignedRolesError;
+      siteRoles = ["visitor", ...(assignedRoles || []).map((item: any) => String(item.role_key))];
+      if (legacyRole === "admin" && !siteRoles.includes("admin")) siteRoles.push("admin");
+    }
+    const roleOrder = ["visitor", "tester", "admin", "chief_admin", "developer", "owner"];
+    const role = [...siteRoles].sort((a, b) => roleOrder.indexOf(b) - roleOrder.indexOf(a))[0] || "visitor";
+    const canManageSite = siteRoles.some((item) => ["owner", "developer", "chief_admin", "admin"].includes(item));
+    const canManageSettings = siteRoles.some((item) => ["owner", "developer", "chief_admin"].includes(item));
     const writeAudit = async (event: { action: string; targetDiscordId?: string; targetDisplayName?: string; guildId?: string; details?: Record<string, unknown> }) => {
       const { error } = await adminDb.from("studio_admin_audit_logs").insert({
         actor_user_id: caller.user.id,
@@ -25,7 +46,50 @@ Deno.serve(async (req: Request) => {
       if (error) console.error("admin audit log insert failed:", error);
     };
 
-    if (action === "myRole") return reply({ role });
+    if (action === "myRole") return reply({ role, roles: siteRoles });
+
+    if (action === "setSiteRoles") {
+      if (!isOwner(caller.discordId)) return reply({ error: "只有固定擁有者可以調整網站身分組。" }, 403);
+      const discordId = String(body.discord_id || "").trim();
+      const requested = Array.isArray(body.roles) ? [...new Set(body.roles.map(String))] : [];
+      const allowed = ["developer", "chief_admin", "admin", "tester"];
+      if (!discordId || discordId === "1091014946554400829") return reply({ error: "擁有者身分固定，不能修改。" }, 400);
+      if (requested.some((item: string) => !allowed.includes(item))) return reply({ error: "包含不支援的網站身分組。" }, 400);
+      const { data: profile, error: profileError } = await adminDb.from("studio_profiles")
+        .select("user_id,discord_id,display_name").eq("discord_id", discordId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) return reply({ error: "此使用者尚未登入網站，無法調整身分組。" }, 404);
+      const { error: deleteError } = await adminDb.from("studio_user_roles").delete().eq("user_id", profile.user_id);
+      if (deleteError) throw deleteError;
+      if (requested.length) {
+        const { error } = await adminDb.from("studio_user_roles").insert(requested.map((roleKey: string) => ({ user_id: profile.user_id, role_key: roleKey, assigned_by: caller.user.id })));
+        if (error) throw error;
+      }
+      const { error: legacyError } = await adminDb.from("studio_profiles").update({ role: requested.includes("admin") ? "admin" : "user" }).eq("user_id", profile.user_id);
+      if (legacyError) throw legacyError;
+      await writeAudit({ action: "site.roles.updated", targetDiscordId: discordId, targetDisplayName: profile.display_name, details: { roles: requested } });
+      return reply({ discord_id: discordId, roles: ["visitor", ...requested] });
+    }
+
+    if (action === "updateSiteSettings") {
+      if (!canManageSettings) return reply({ error: "只有擁有者、開發者或首席管理員可以調整網站停站設定。" }, 403);
+      const reason = String(body.reason || "").trim();
+      const opensAtInput = String(body.opens_at || "").trim();
+      const opensAt = opensAtInput ? new Date(opensAtInput) : null;
+      if (reason.length > 2000) return reply({ error: "停站原因最多 2000 字。" }, 400);
+      if (opensAt && !Number.isFinite(opensAt.getTime())) return reply({ error: "開放時間格式無效。" }, 400);
+      const { error } = await adminDb.from("studio_site_settings").upsert({
+        setting_key: "global",
+        maintenance_enabled: body.maintenance_enabled === true,
+        maintenance_reason: reason,
+        opens_at: opensAt?.toISOString() || null,
+        updated_by: caller.user.id,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "setting_key" });
+      if (error) throw error;
+      await writeAudit({ action: "site.maintenance.updated", details: { enabled: body.maintenance_enabled === true, opens_at: opensAt?.toISOString() || null } });
+      return reply({ saved: true });
+    }
 
     if (action === "quizStatus") {
       const opensAt = "2026-12-11T10:00:00.000Z";
@@ -35,7 +99,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const openTime = new Date(opensAt).getTime();
       const cooldownTime = latest ? new Date(latest.submitted_at).getTime() + 24 * 60 * 60 * 1000 : 0;
-      const bypassOpen = role === "admin" || role === "owner";
+      const bypassOpen = siteRoles.some((item) => ["admin", "chief_admin", "developer", "owner"].includes(item));
       const nextAllowed = Math.max(bypassOpen ? 0 : openTime, cooldownTime);
       const now = Date.now();
       return reply({
@@ -128,6 +192,7 @@ Deno.serve(async (req: Request) => {
         discord_role_names_ready: roleNamesReady,
         workspace_role: workspaceRole?.role || "member",
         site_role: role,
+        site_roles: siteRoles,
         can_manage: role === "owner" || role === "admin" || workspaceRole?.role === "owner" || workspaceRole?.role === "admin",
         can_assign_workspace_roles: role === "owner" || role === "admin" || workspaceRole?.role === "owner",
         announcements: announcements || [],
@@ -203,24 +268,33 @@ Deno.serve(async (req: Request) => {
     }
 
     const workspaceScopedAction = ["setWorkspaceRole", "saveWorkspaceAnnouncement", "deleteWorkspaceAnnouncement"].includes(action);
-    if (role !== "owner" && role !== "admin" && !workspaceScopedAction) {
+    if (!canManageSite && !workspaceScopedAction) {
       return reply({ error: "此頁面只開放給 Owner 與 Admin。" }, 403);
     }
 
     if (action === "dashboard") {
-      const [usersResult, workspaceRolesResult] = await Promise.all([
+      const [usersResult, workspaceRolesResult, siteRolesResult] = await Promise.all([
         adminDb.from("studio_profiles")
-          .select("discord_id,display_name,role,created_at,last_seen_at")
+          .select("user_id,discord_id,display_name,role,created_at,last_seen_at")
           .order("last_seen_at", { ascending: false })
           .limit(1000),
         adminDb.from("studio_workspace_roles")
           .select("guild_id,discord_id,role,created_at,studio_profiles(display_name)")
           .order("created_at", { ascending: false })
           .limit(1000),
+        adminDb.from("studio_user_roles").select("user_id,role_key"),
       ]);
       if (usersResult.error) throw usersResult.error;
       if (workspaceRolesResult.error) throw workspaceRolesResult.error;
-      return reply({ role, users: usersResult.data || [], workspace_roles: workspaceRolesResult.data || [] });
+      if (siteRolesResult.error) throw siteRolesResult.error;
+      const rolesByUser = new Map<string, string[]>();
+      for (const item of siteRolesResult.data || []) rolesByUser.set(item.user_id, [...(rolesByUser.get(item.user_id) || []), item.role_key]);
+      const users = (usersResult.data || []).map((user: any) => {
+        const site_roles = isOwner(user.discord_id) ? ["owner"] : ["visitor", ...(rolesByUser.get(user.user_id) || (user.role === "admin" ? ["admin"] : []))];
+        const priority = ["visitor", "tester", "admin", "chief_admin", "developer", "owner"];
+        return { ...user, site_roles, role: [...site_roles].sort((a, b) => priority.indexOf(b) - priority.indexOf(a))[0] || "visitor" };
+      });
+      return reply({ role, users, workspace_roles: workspaceRolesResult.data || [] });
     }
 
     if (action === "adminLogs") {
