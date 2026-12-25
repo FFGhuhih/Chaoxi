@@ -587,3 +587,8 @@ body.attempt-modal-open{overflow:hidden}
 .auth-has-error .auth-complete-card{border-color:#d58b7d44}
 @media(max-width:600px){.auth-complete-shell{width:100vw;min-width:0;padding:48px 18px 78px}.auth-complete-art{width:120vw;height:58svh;top:44%}.auth-complete-art>img:first-of-type{width:145px}.auth-coastline{bottom:14%;width:106%}.auth-complete-card{width:calc(100vw - 36px);max-width:520px;padding:30px 22px}.auth-spark-one{left:18%}.auth-spark-two{right:15%}}
 @media(prefers-reduced-motion:reduce){.auth-complete-page::after,.auth-complete-art>img:first-of-type,.auth-coastline,.auth-orbit,.auth-spark,.auth-complete-card,.auth-user,.auth-progress span{animation:none!important}.auth-progress span{width:100%}}
+@media(max-width:760px){
+ .portal-header .portal-actions{position:static!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;z-index:auto!important;align-self:center!important;justify-self:end!important;margin:0!important}
+ .portal-header .portal-actions .account-area{max-width:58vw}
+ .portal-header .portal-actions .login-pill{position:static!important;display:inline-flex!important;align-items:center;justify-content:center;min-width:76px;min-height:40px;height:40px;padding:0 14px;line-height:1.2}
+}
