@@ -10,6 +10,10 @@ In the Supabase Dashboard, open **SQL Editor**, create a query, paste the conten
 
 Run it once. The three tables have Row Level Security enabled and do not grant browser users direct access. The Edge Functions use the server-side service role key.
 
+For workspace member lists, workspace role assignment, and workspace announcements, also run `supabase/migrations/202612250001_workspace_memberships.sql` in SQL Editor. Run each migration only once. The workspace pages need the updated `admin-api` function after this migration is applied.
+
+When updating `admin-api` in the Supabase Dashboard editor, its file list must contain both `index.ts` and `core.ts`. Use `supabase/functions/admin-api/index.ts` and `supabase/functions/admin-api/core.ts`; the import is relative to the function folder. Deploying only `index.ts` causes a “Module not found” bundle error.
+
 ## 2. Prepare Google Sheets access
 
 Enable the Google Sheets API in the Google Cloud project for the service account. Keep the service-account JSON key private. In the Supabase Dashboard, open **Edge Functions → Secrets** and add:
@@ -39,4 +43,4 @@ Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 
 ## Access rules
 
-The Discord ID `1091014946554400829` is the fixed Owner. The Owner can grant or revoke Admin access for users who have signed in at least once. Admins can view user profiles, scores, and answer details, but cannot change roles. The browser cannot directly read or change the protected database tables.
+The Discord ID `1091014946554400829` is the fixed Owner. The Owner can grant or revoke website Admin access. Website Owners and Admins can assign workspace Owner/Admin roles to users who have signed in at least once, and publish or remove announcements for either workspace. Workspace Admins and Owners can see linked members in their workspace; only the Nanhui workspace has the developer baseline quiz and its results. The browser cannot directly read or change the protected database tables.

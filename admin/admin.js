@@ -26,6 +26,8 @@
       status.textContent=currentRole==='owner'?'Owner 管理面板':'Admin 管理面板';
       const data=await call('dashboard');
       renderUsers(data.users||[]);
+      renderWorkspaceRoles(data.workspace_roles||[],data.users||[]);
+      renderWorkspaceAnnouncements(data.workspace_announcements||[]);
       renderAttempts(data.attempts||[]);
       content.classList.remove('hidden');
     }catch(error){
@@ -58,6 +60,21 @@
     $('#attemptCount').textContent=attempts.length+' 筆';
     $('#attemptsBody').innerHTML=attempts.map(item=>'<tr><td>'+esc(date(item.submitted_at))+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.display_name)+'</td><td>'+esc(item.category)+'</td><td>'+esc(item.level)+'</td><td>'+esc(item.correct_count)+' / 20</td><td>'+esc(item.score)+' / 100</td><td>'+esc(item.violation_count||0)+' 次</td><td>'+(item.sheet_synced?'完成':'待同步')+'</td><td><button class="admin-action" data-attempt-id="'+esc(item.id)+'">查看答案／紀錄</button></td></tr>').join('')||'<tr><td colspan="10">尚無測驗結果</td></tr>';
   }
+  function renderWorkspaceRoles(roles,users){
+    const select=$('#workspaceRoleUser');
+    if(select){
+      const selected=select.value;
+      select.innerHTML='<option value="">選擇已登入使用者</option>'+users.map(user=>'<option value="'+esc(user.discord_id)+'">'+esc(user.display_name)+' · '+esc(user.discord_id)+'</option>').join('');
+      if(users.some(user=>user.discord_id===selected))select.value=selected;
+      select.disabled=currentRole!=='owner'&&currentRole!=='admin';
+      $('#workspaceRoleGuild').disabled=select.disabled;$('#workspaceRoleValue').disabled=select.disabled;
+      $('#workspaceRoleForm').querySelector('button').disabled=select.disabled;
+    }
+    $('#workspaceRolesBody').innerHTML=roles.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>'+(item.role==='owner'?'工作室負責人':'工作室管理員')+'</td><td>'+esc(date(item.created_at))+'</td></tr>').join('')||'<tr><td colspan="5">尚未分派工作室管理權限</td></tr>';
+  }
+  function renderWorkspaceAnnouncements(rows){
+    $('#workspaceAnnouncementsBody').innerHTML=rows.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td>'+esc(item.title)+'</td><td>'+esc(item.body)+'</td><td>'+esc(date(item.created_at))+'</td><td><button class="admin-action" data-announcement-delete="'+esc(item.id)+'">刪除</button></td></tr>').join('')||'<tr><td colspan="5">目前沒有工作室公告</td></tr>';
+  }
   async function showAttempt(id){
     try{
       const data=await call('attemptDetails',{attempt_id:id});
@@ -84,11 +101,39 @@
   document.addEventListener('click',async event=>{
     const adminButton=event.target.closest('[data-admin-id]');
     const attemptButton=event.target.closest('[data-attempt-id]');
+    const announcementButton=event.target.closest('[data-announcement-delete]');
     if(adminButton){
       adminButton.disabled=true;
       try{await call('setAdmin',{discord_id:adminButton.dataset.adminId,enabled:adminButton.dataset.enabled==='true'});await load()}
       catch(error){status.textContent=error.message;adminButton.disabled=false}
     }else if(attemptButton)await showAttempt(attemptButton.dataset.attemptId);
+    else if(announcementButton){
+      announcementButton.disabled=true;
+      try{await call('deleteWorkspaceAnnouncement',{id:announcementButton.dataset.announcementDelete});await load()}
+      catch(error){$('#workspaceAnnouncementStatus').textContent=error.message;announcementButton.disabled=false}
+    }
+  });
+  $('#workspaceRoleForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const output=$('#workspaceRoleStatus');
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    button.disabled=true;output.textContent='正在儲存工作室權限…';
+    try{
+      await call('setWorkspaceRole',{discord_id:$('#workspaceRoleUser').value,guild_id:$('#workspaceRoleGuild').value,workspace_role:$('#workspaceRoleValue').value});
+      output.textContent='工作室權限已更新。';
+      await load();
+    }catch(error){output.textContent=error.message;button.disabled=false}
+  });
+  $('#workspaceAnnouncementForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const output=$('#workspaceAnnouncementStatus');
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    button.disabled=true;output.textContent='正在發布公告…';
+    try{
+      await call('saveWorkspaceAnnouncement',{guild_id:$('#announcementGuild').value,title:$('#announcementTitle').value,body:$('#announcementBody').value});
+      event.currentTarget.reset();output.textContent='工作室公告已發布。';await load();
+    }catch(error){output.textContent=error.message}
+    finally{button.disabled=false}
   });
   $('#attemptClose')?.addEventListener('click',closeAttempt);
   modal?.addEventListener('click',event=>{if(event.target===modal)closeAttempt()});
