@@ -26,14 +26,8 @@
     }).join('')||'<tr><td colspan="5">尚無使用者紀錄</td></tr>';
   }
   function renderWorkspaceOwners(roles,users){
-    const select=$('#workspaceRoleUser');
     const owners=roles.filter(item=>item.role==='owner');
-    select.innerHTML='<option value="">選擇已登入使用者</option>'+users.map(user=>'<option value="'+esc(user.discord_id)+'">'+esc(user.display_name)+' · '+esc(user.discord_id)+'</option>').join('');
-    select.disabled=currentRole!=='owner';
-    $('#workspaceRoleGuild').disabled=select.disabled;
-    $('#workspaceRoleValue').disabled=select.disabled;
-    $('#workspaceRoleForm').querySelector('button').disabled=select.disabled;
-    $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td><td><button class="admin-action" data-workspace-owner-remove="'+esc(item.guild_id)+'" data-discord-id="'+esc(item.discord_id)+'">刪除負責人</button></td></tr>').join('')||'<tr><td colspan="5">尚未設定工作室負責人</td></tr>';
+    $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td><td>'+(currentRole==='owner'?'<button class="admin-action" data-workspace-owner-remove="'+esc(item.guild_id)+'" data-discord-id="'+esc(item.discord_id)+'">刪除負責人</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="5">尚未設定工作室負責人</td></tr>';
   }
   async function load(){
     try{
@@ -71,18 +65,6 @@
     button.disabled=true;
     try{await call('setAdmin',{discord_id:button.dataset.adminId,enabled:button.dataset.enabled==='true'});await load()}
     catch(error){status.textContent=error.message;button.disabled=false}
-  });
-  $('#workspaceRoleForm')?.addEventListener('submit',async event=>{
-    event.preventDefault();
-    const output=$('#workspaceRoleStatus');
-    const button=event.currentTarget.querySelector('button[type="submit"]');
-    button.disabled=true;output.textContent='正在儲存工作室負責人…';
-    try{
-      await call('setWorkspaceOwner',{discord_id:$('#workspaceRoleUser').value,guild_id:$('#workspaceRoleGuild').value,enabled:$('#workspaceRoleValue').value==='owner'});
-      output.textContent='工作室負責人設定已更新。';
-      await load();
-    }catch(error){output.textContent=error.message}
-    finally{button.disabled=currentRole!=='owner'}
   });
   document.addEventListener('chaoxi-auth-changed',load);
   load();
