@@ -33,7 +33,7 @@
     $('#workspaceRoleGuild').disabled=select.disabled;
     $('#workspaceRoleValue').disabled=select.disabled;
     $('#workspaceRoleForm').querySelector('button').disabled=select.disabled;
-    $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td><td>'+esc(date(item.created_at))+'</td></tr>').join('')||'<tr><td colspan="5">尚未設定工作室負責人</td></tr>';
+    $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td><td><button class="admin-action" data-workspace-owner-remove="'+esc(item.guild_id)+'" data-discord-id="'+esc(item.discord_id)+'">刪除負責人</button></td></tr>').join('')||'<tr><td colspan="5">尚未設定工作室負責人</td></tr>';
   }
   async function load(){
     try{
@@ -59,6 +59,13 @@
   });
   window.addEventListener('storage',event=>{if(event.key==='chaoxi-test-access-code-v1')showTestCode()});
   document.addEventListener('click',async event=>{
+    const removeOwner=event.target.closest('[data-workspace-owner-remove]');
+    if(removeOwner){
+      removeOwner.disabled=true;
+      try{await call('setWorkspaceOwner',{guild_id:removeOwner.dataset.workspaceOwnerRemove,discord_id:removeOwner.dataset.discordId,enabled:false});await load()}
+      catch(error){status.textContent=error.message;removeOwner.disabled=false}
+      return;
+    }
     const button=event.target.closest('[data-admin-id]');
     if(!button)return;
     button.disabled=true;

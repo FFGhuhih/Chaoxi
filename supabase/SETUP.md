@@ -10,7 +10,7 @@ In the Supabase Dashboard, open **SQL Editor**, create a query, paste the conten
 
 Run it once. The three tables have Row Level Security enabled and do not grant browser users direct access. The Edge Functions use the server-side service role key.
 
-For workspace member lists, workspace role assignment, and workspace announcements, also run `supabase/migrations/202612250001_workspace_memberships.sql` in SQL Editor. Run `supabase/migrations/202612250002_workspace_role_names.sql` as well to store the display names for Discord roles. These statements are safe to re-run. The workspace pages need the updated `admin-api` function after the migrations are applied.
+For workspace member lists, workspace role assignment, and workspace announcements, also run `supabase/migrations/202612250001_workspace_memberships.sql` in SQL Editor. Run `supabase/migrations/202612250002_workspace_role_names.sql` as well to store the display names for Discord roles. Run `supabase/migrations/202612250003_single_workspace_owner.sql` to enforce one Owner per workspace; if a workspace currently has multiple Owners, the most recently granted remains Owner and the others become Admins. These statements are safe to re-run. The workspace pages need the updated `admin-api` function after the migrations are applied.
 
 When updating `admin-api` in the Supabase Dashboard editor, its file list must contain both `index.ts` and `core.ts`. Use `supabase/functions/admin-api/index.ts` and `supabase/functions/admin-api/core.ts`; the import is relative to the function folder. Deploying only `index.ts` causes a “Module not found” bundle error.
 

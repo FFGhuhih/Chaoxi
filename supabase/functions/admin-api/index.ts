@@ -263,6 +263,9 @@ Deno.serve(async (req: Request) => {
         const { error } = await adminDb.from("studio_workspace_roles").delete().eq("guild_id", guildId).eq("user_id", profile.user_id).eq("role", "owner");
         if (error) throw error;
       } else {
+        const { error: demoteError } = await adminDb.from("studio_workspace_roles")
+          .update({ role: "admin" }).eq("guild_id", guildId).eq("role", "owner");
+        if (demoteError) throw demoteError;
         const { error } = await adminDb.from("studio_workspace_roles").upsert({
           guild_id: guildId, user_id: profile.user_id, discord_id: discordId, role: "owner", granted_by: caller.user.id,
         }, { onConflict: "guild_id,user_id" });
