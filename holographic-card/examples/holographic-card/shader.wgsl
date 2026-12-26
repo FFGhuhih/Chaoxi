@@ -229,10 +229,12 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let outline = stroke(triangleDistance, 0.0012, aa * 0.65);
   color = mix(color, vec3f(0.29, 0.32, 0.36) + tint * light * 0.16, outline);
 
-  // Real Geist lettering baked into a small mask shared by browser and Node.
+  // Runtime identity lettering is sampled in card-plane coordinates, so the
+  // display name and roles follow the same 3D tilt and surface lighting.
   let artworkUv = p / vec2f(1.28, 1.82) + 0.5;
   let text = textureSampleLevel(lettering, linear, clamp(artworkUv, vec2f(0), vec2f(1)), 0.0).r;
-  color = mix(color, vec3f(0.77, 0.79, 0.82), text);
+  let engravingTint = vec3f(0.58, 0.66, 0.70) + outerPearl * (0.16 + light * 0.34) + tint * light * 0.12;
+  color = mix(color, engravingTint, text);
   let mark = p - vec2f(0.505, -0.765);
   let crossMark = min(segment(mark, vec2f(-0.024, 0), vec2f(0.024, 0)), segment(mark, vec2f(0, -0.024), vec2f(0, 0.024)));
   color = mix(color, vec3f(0.48, 0.51, 0.55), stroke(crossMark, 0.0007, aa * 0.65));

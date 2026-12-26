@@ -1,7 +1,7 @@
 import { clock, frameLoop, init, surface, type Gpu } from 'vgpu';
-import { createScene } from './scene';
+import { createScene, type CardIdentity } from './scene';
 
-export function createRenderer(canvas: HTMLCanvasElement) {
+export function createRenderer(canvas: HTMLCanvasElement, identity: CardIdentity) {
   let disposed = false;
   let gpu: Gpu | undefined;
   let removeInput = () => {};
@@ -18,7 +18,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     if (disposed) { context.dispose(); return; }
     gpu = context;
     const output = surface(context, canvas, { dpr: [1, 2] });
-    const shader = createScene(context, output);
+    const shader = createScene(context, output, identity);
     await shader.compile({ colors: [output.format] });
     if (disposed) return;
 

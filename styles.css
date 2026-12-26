@@ -609,24 +609,12 @@ body.role-editor-open{overflow:hidden}.role-editor-overlay{position:fixed!import
 .account-area .identity-card-trigger{appearance:none;-webkit-appearance:none;text-align:left;cursor:pointer;font-family:inherit;transition:border-color .2s,background .2s,transform .2s}
 .account-area .identity-card-trigger:hover,.account-area .identity-card-trigger:focus-visible{border-color:#9bc8c877;background:#172633;transform:translateY(-1px)}
 .identity-card-backdrop{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:22px;background:#03070bd9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.identity-card-dialog{position:relative;display:grid;justify-items:center;gap:12px;width:min(500px,100%);max-height:92dvh;overflow:auto;padding:25px clamp(18px,4vw,32px) 18px;border:1px solid #d5faff35;border-radius:20px;background:radial-gradient(ellipse at 0 0,#29404c99,transparent 54%),linear-gradient(145deg,#111b24,#0b1118 72%);box-shadow:0 36px 120px #000b,0 0 50px #7af0ff0c}
-.identity-card-close{position:absolute;top:13px;right:13px;z-index:2;display:grid;width:38px;height:38px;place-items:center;border:1px solid #ffffff27;border-radius:10px;background:#09121bcc;color:#eef5f5;font-size:25px;line-height:1}
+.identity-card-dialog{position:relative;width:min(380px,57.7dvh);aspect-ratio:1024/1456;max-height:82dvh;overflow:hidden;border:1px solid #d5faff35;border-radius:23px;background:#090a0c;box-shadow:0 36px 120px #000b,0 0 50px #7af0ff15}
+.identity-card-close{position:absolute;top:2%;right:2%;z-index:2;display:grid;width:34px;height:34px;place-items:center;border:1px solid #ffffff30;border-radius:50%;background:#090b10c9;color:#eef5f5;font-size:24px;line-height:1}
 .identity-card-close:hover{border-color:#e6b77e99;color:var(--gold)}
-.identity-card-heading{align-self:start;width:100%;padding-right:42px}.identity-card-heading>.eyebrow{margin:0 0 3px;font-size:8px}.identity-card-heading>h2{margin:0;font:500 27px var(--serif)}
-.identity-card-art{position:relative;width:min(100%,330px);aspect-ratio:1024/1456;justify-self:center;overflow:hidden;border:1px solid #cceaff45;border-radius:23px;background:#090a0c;box-shadow:0 20px 55px #0008,0 0 28px #bb6cff19}
 .identity-card-canvas{display:block;width:100%;height:100%;touch-action:none}
-.identity-card-printed{position:absolute;z-index:1;right:15%;bottom:14%;left:15%;display:grid;gap:7px;padding:9px 10px;border:1px solid #c9f3ff55;border-radius:7px;background:linear-gradient(110deg,#090b10f5,#12151ceF);box-shadow:0 5px 18px #0009;backdrop-filter:blur(5px);pointer-events:none}
-.identity-card-printed-person{display:flex;align-items:center;gap:8px;min-width:0}
-.identity-card-avatar{width:35px;height:35px;flex:0 0 35px;border:1px solid #b6eaff72;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 35% 30%,#8af1eb,#516c85 38%,#1c2534 72%)}
-.identity-card-printed-person>div{display:grid;gap:2px;min-width:0}
-.identity-card-printed-label{color:#91a4ad;font:6px var(--mono);letter-spacing:.15em}
-.identity-card-name{overflow-wrap:anywhere;color:#f4f0e8;font-size:12px;font-weight:700;line-height:1.35}
-.identity-card-account{overflow-wrap:anywhere;color:#a9bac4;font:6px/1.35 var(--mono)}
-.identity-card-roles{display:flex;flex-wrap:wrap;gap:4px}
-.identity-card-role{display:inline-flex;align-items:center;min-height:20px;padding:2px 7px;border:1px solid #96e9e86b;border-radius:999px;background:linear-gradient(115deg,#9cf1ec25,#db7dff22);color:#e4fbff;font-size:7px;line-height:1.2}
-.identity-card-render-status{min-height:2.8em;margin:0;color:#99babc;font-size:10px;line-height:1.7;text-align:center}
 body.identity-card-open{overflow:hidden}
-@media(max-width:650px){.identity-card-backdrop{padding:10px}.identity-card-dialog{gap:9px;width:min(400px,100%);max-height:96dvh;padding:19px 15px 13px;border-radius:16px}.identity-card-heading>h2{font-size:24px}.identity-card-art{width:min(100%,min(58dvh,285px));min-width:190px}.identity-card-printed{right:15%;bottom:14%;left:15%;gap:5px;padding:7px 8px}.identity-card-avatar{width:29px;height:29px;flex-basis:29px}.identity-card-name{font-size:10px}.identity-card-account{font-size:5px}.identity-card-role{min-height:18px;padding:2px 6px;font-size:6px}.identity-card-render-status{min-height:1.8em}}
+@media(max-width:650px){.identity-card-backdrop{padding:10px}.identity-card-dialog{width:min(310px,54.8dvh);max-height:78dvh}}
 @media(prefers-reduced-motion:reduce){.account-area .identity-card-trigger{transition:none}}
 @media(max-width:760px){
  .portal-header .portal-actions{position:static!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;z-index:auto!important;align-self:center!important;justify-self:end!important;margin:0!important}
@@ -637,7 +625,7 @@ body.identity-card-open{overflow:hidden}
 html.chaoxi-ocean-background-active{background:#07141c}
 body.chaoxi-ocean-background{background:transparent}
 .ocean-background-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.58;mix-blend-mode:screen;pointer-events:none}
-body.chaoxi-ocean-background>:not(.ocean-background-canvas):not(.modal-backdrop):not(.cookie):not(.toast):not(.test-mode-picker){position:relative;z-index:1}
+body.chaoxi-ocean-background>:not(.ocean-background-canvas):not(.modal-backdrop):not(.identity-card-backdrop):not(.cookie):not(.toast):not(.test-mode-picker){position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.ocean-background-canvas{opacity:.3}}
 body.chaoxi-ocean-background .site-header,body.chaoxi-ocean-background .portal-header{position:sticky!important;top:0!important;z-index:40!important;background:rgba(9,20,29,.76);backdrop-filter:blur(28px) saturate(145%);-webkit-backdrop-filter:blur(28px) saturate(145%);border-bottom-color:#ffffff24}
 .admin-page{max-width:1500px;padding-top:34px;padding-bottom:80px}

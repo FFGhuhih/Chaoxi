@@ -16,7 +16,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.13';
+const SITE_VERSION = 'v0.0.14';
 const isMaintenancePage=document.body.dataset.maintenancePage==='true';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
@@ -279,7 +279,7 @@ function ensureIdentityCardModal(){
   const modal=document.createElement('div');
   modal.id='identityCardModal';
   modal.className='identity-card-backdrop hidden';
-  modal.innerHTML='<section class="identity-card-dialog" role="dialog" aria-modal="true" aria-labelledby="identityCardTitle"><button type="button" class="identity-card-close" aria-label="關閉身分牌">×</button><header class="identity-card-heading"><p class="eyebrow">CHAOXI STUDIO · IDENTITY</p><h2 id="identityCardTitle">身分牌</h2></header><div class="identity-card-art"><canvas class="identity-card-canvas" aria-hidden="true"></canvas><div class="identity-card-printed" aria-label="身分牌資料"><div class="identity-card-printed-person"><img class="identity-card-avatar" alt="" referrerpolicy="no-referrer"><div><span class="identity-card-printed-label">CARD HOLDER</span><strong class="identity-card-name"></strong><span class="identity-card-account"></span></div></div><section class="identity-card-roles" aria-label="網站身分" aria-live="polite"></section></div></div><p class="identity-card-render-status" role="status">全息圖載入中…</p></section>';
+  modal.innerHTML='<section class="identity-card-dialog" role="dialog" aria-modal="true" aria-label="互動式全息身分牌"><button type="button" class="identity-card-close" aria-label="關閉身分牌">×</button><canvas class="identity-card-canvas" aria-label="以 WebGPU 全息浮雕刻印帳號名稱、網站身分與潮夕工作室標誌的 3D 身分牌"></canvas></section>';
   document.body.append(modal);
   identityCardModal=modal;
   const close=()=>closeIdentityCard();
@@ -316,55 +316,30 @@ async function openIdentityCard(){
   const account=getDiscordAccount(user);
   identityCardReturnFocus=document.activeElement;
   const generation=++identityCardGeneration;
-  modal.querySelector('.identity-card-name').textContent=account.name;
-  modal.querySelector('.identity-card-account').textContent='Discord ID · '+account.id;
-  const avatar=modal.querySelector('.identity-card-avatar');
-  avatar.src=account.avatar||'';
-  avatar.hidden=!account.avatar;
-  avatar.onerror=()=>{avatar.hidden=true};
-  const roleContainer=modal.querySelector('.identity-card-roles');
-  roleContainer.replaceChildren();
-  const loading=document.createElement('span');
-  loading.className='identity-card-role';
-  loading.textContent='讀取身分中';
-  roleContainer.append(loading);
-  const status=modal.querySelector('.identity-card-render-status');
-  status.textContent='全息圖載入中…';
   modal.classList.remove('hidden');
   document.body.classList.add('identity-card-open');
   modal.querySelector('.identity-card-close').focus();
+  let roles=['訪客'];
   try{
     const result=await authClient.functions.invoke('admin-api',{body:{action:'myRole'}});
     if(generation!==identityCardGeneration||window.chaoxiAuthUser?.id!==user.id)return;
-    const roles=Array.isArray(result.data?.roles)?result.data.roles:(result.data?.role?[result.data.role]:[]);
-    const unique=[...new Set(roles.map(String))];
-    roleContainer.replaceChildren();
-    (unique.length?unique:['visitor']).forEach(role=>{
-      const chip=document.createElement('span');
-      chip.className='identity-card-role';
-      chip.textContent=identityRoleLabel(role);
-      roleContainer.append(chip);
-    });
+    const values=Array.isArray(result.data?.roles)?result.data.roles:(result.data?.role?[result.data.role]:[]);
+    roles=[...new Set(values.map(role=>identityRoleLabel(String(role))))];
+    if(!roles.length)roles=['訪客'];
   }catch(error){
     console.warn('身分牌角色載入失敗：',error);
-    roleContainer.replaceChildren();
-    const chip=document.createElement('span');
-    chip.className='identity-card-role';
-    chip.textContent='訪客';
-    roleContainer.append(chip);
   }
   try{
     identityCardModulePromise ||= import(new URL('holographic-card.bundle.js',SITE_URL).href).catch(error=>{identityCardModulePromise=null;throw error});
     const module=await identityCardModulePromise;
     if(generation!==identityCardGeneration||modal.classList.contains('hidden'))return;
     const canvas=modal.querySelector('.identity-card-canvas');
-    identityCardRenderer=module.mountHolographicCard(canvas);
+    identityCardRenderer=module.mountHolographicCard(canvas,{name:account.name,discordId:account.id,roles});
     await identityCardRenderer.ready;
-    if(generation===identityCardGeneration)status.textContent='移動指標或在卡片上滑動，查看全息浮雕。';
   }catch(error){
     if(generation!==identityCardGeneration)return;
     console.warn('全息身分牌無法啟動：',error);
-    status.textContent='此瀏覽器目前無法啟動 WebGPU 全息效果，帳號與身分資料仍可查看。';
+    toast('此瀏覽器目前無法啟動 WebGPU 身分牌。');
   }
 }
 function syncLoginButton(){
