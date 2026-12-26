@@ -93,15 +93,18 @@ Deno.serve(async (req: Request) => {
 
     if (action === "quizStatus") {
       const opensAt = "2026-12-11T10:00:00.000Z";
-      const { data: latest, error } = await adminDb.from("quiz_attempts")
-        .select("submitted_at").eq("user_id", caller.user.id)
-        .order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+      const onboarding = String(body.quiz_type || "") === "developer_onboarding";
+      const attemptQuery = adminDb.from("quiz_attempts").select("submitted_at,category,level").eq("user_id", caller.user.id);
+      if (onboarding) attemptQuery.eq("category", "軟體設計").eq("level", "SL開發入職");
+      else attemptQuery.neq("level", "SL開發入職");
+      const { data: latest, error } = await attemptQuery.order("submitted_at", { ascending: false }).limit(1).maybeSingle();
       if (error) throw error;
       const openTime = new Date(opensAt).getTime();
       const cooldownTime = latest ? new Date(latest.submitted_at).getTime() + 24 * 60 * 60 * 1000 : 0;
       const bypassOpen = siteRoles.some((item) => ["admin", "chief_admin", "developer", "owner"].includes(item));
       const nextAllowed = Math.max(bypassOpen ? 0 : openTime, cooldownTime);
       const now = Date.now();
+      if (onboarding && latest) return reply({ role, opens_at: opensAt, can_start: false, block_reason: "already_used", next_available_at: null });
       return reply({
         role, opens_at: opensAt,
         next_available_at: nextAllowed > now ? new Date(nextAllowed).toISOString() : null,
@@ -204,7 +207,7 @@ Deno.serve(async (req: Request) => {
       if (!attemptId) return reply({ error: "缺少測驗紀錄 ID。" }, 400);
       const { data, error } = await adminDb
         .from("quiz_attempts")
-        .select("id,category,level,correct_count,total_questions,score,submitted_at,sheet_synced")
+        .select("id,category,level,correct_count,total_questions,score,task_consent,other_consent,terms_check,integrity_events,violation_count,submitted_at,sheet_synced")
         .eq("id", attemptId)
         .eq("user_id", caller.user.id)
         .maybeSingle();

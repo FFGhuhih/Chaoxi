@@ -3,6 +3,9 @@
   const status=$('#adminStatus'),content=$('#adminContent'),errorBox=$('#adminPageError');
   let currentRole='user',dashboard=null,loadedLogs=false,loadedAnalytics=false;
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  function applyAdminTheme(theme){const selected=theme==='light'?'light':'dark';document.documentElement.dataset.adminTheme=selected;document.querySelectorAll('[data-admin-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.adminThemeChoice===selected)))}
+  applyAdminTheme(localStorage.getItem('chaoxi-admin-theme')||'dark');
+  document.querySelectorAll('[data-admin-theme-choice]').forEach(button=>button.addEventListener('click',()=>{applyAdminTheme(button.dataset.adminThemeChoice);localStorage.setItem('chaoxi-admin-theme',button.dataset.adminThemeChoice)}));
   const date=value=>value?new Date(value).toLocaleString('zh-TW',{dateStyle:'medium',timeStyle:'short'}):'—';
   function showTestCode(){const output=$('#testAccessCode');if(output)output.textContent=getOrCreateTestCode()}
   async function call(action,body={}){
@@ -30,7 +33,9 @@
   }
   function renderWorkspaceOwners(roles,users){
     const owners=roles.filter(item=>item.role==='owner');
-    $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td></tr>').join('')||'<tr><td colspan="4">尚未設定工作室負責人</td></tr>';
+    const userSelect=$('#ownerUser');
+    if(userSelect)userSelect.innerHTML=users.map(user=>'<option value="'+esc(user.discord_id)+'">'+esc(user.display_name)+' · '+esc(user.discord_id)+'</option>').join('')||'<option value="">沒有已連結帳號</option>';
+    $('#workspaceRolesBody').innerHTML=owners.map(item=>'<tr><td>'+(item.guild_id==='1335338341847269426'?'潮夕工作室':'南迴鐵路模擬器')+'</td><td class="admin-id">'+esc(item.discord_id)+'</td><td>'+esc(item.studio_profiles?.display_name||'Discord 使用者')+'</td><td>工作室負責人</td><td><button class="admin-action" type="button" data-owner-remove="'+esc(item.guild_id)+'" data-owner-discord="'+esc(item.discord_id)+'">移除負責人</button></td></tr>').join('')||'<tr><td colspan="5">尚未設定工作室負責人</td></tr>';
   }
   function renderMetrics(users,roles){
     const owners=roles.filter(item=>item.role==='owner').length,admins=users.filter(item=>item.role==='admin'||item.role==='owner').length;
@@ -96,6 +101,17 @@
   document.querySelectorAll('[data-admin-route]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();location.hash=link.dataset.adminRoute;showRoute(link.dataset.adminRoute)}));
   window.addEventListener('hashchange',()=>showRoute(routeName()));
   $('#refreshDashboard')?.addEventListener('click',load);
+  $('#workspaceOwnerForm')?.addEventListener('submit',async event=>{
+    event.preventDefault();const button=event.submitter,note=$('#ownerAssignmentStatus');button.disabled=true;note.textContent='正在儲存負責人設定…';
+    try{await call('setWorkspaceOwner',{guild_id:$('#ownerGuild').value,discord_id:$('#ownerUser').value,enabled:true});note.textContent='工作室負責人已新增或取代。';loadedLogs=false;await load()}
+    catch(error){note.textContent=error.message||'負責人設定失敗。'}finally{button.disabled=false}
+  });
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-owner-remove]');if(!button)return;
+    button.disabled=true;const note=$('#ownerAssignmentStatus');
+    try{await call('setWorkspaceOwner',{guild_id:button.dataset.ownerRemove,discord_id:button.dataset.ownerDiscord,enabled:false});if(note)note.textContent='工作室負責人已移除。';loadedLogs=false;await load()}
+    catch(error){if(note)note.textContent=error.message||'移除失敗。';button.disabled=false}
+  });
   $('#refreshLogs')?.addEventListener('click',()=>{loadedLogs=false;loadLogs()});
   $('#refreshAnalytics')?.addEventListener('click',()=>{loadedAnalytics=false;loadAnalytics()});
   $('#maintenanceSettingsForm')?.addEventListener('submit',async event=>{

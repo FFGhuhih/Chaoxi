@@ -36,6 +36,13 @@ h1,h2,h3,p{margin-top:0}h1,h2,h3{font-weight:400}.primary{display:inline-flex;al
 /* Smoothly animate the completion bar each time a quiz step is rendered */
 .step-bar{overflow:hidden}
 .step-bar span{position:relative;transform-origin:left center;animation:progress-fill .72s cubic-bezier(.2,.72,.2,1) both}
+.exam-panel .step-bar span,.exam-panel .step-bar span:after{animation:none!important}
+.quiz-strong-cta{background:var(--gold)!important;color:#13212b!important;border-color:var(--gold)!important;font-weight:700!important}
+.workspace-owner-form{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(260px,1.3fr) auto;align-items:end;gap:14px}
+.workspace-owner-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #ffffff30;background:#0d141d;color:var(--ink);font:12px var(--sans)}
+.catalog-list{display:grid;gap:16px}.workspace-quiz-card .dashboard-primary{background:var(--gold);border:1px solid var(--gold);color:#18202a;font-weight:700}.workspace-quiz-card .dashboard-primary:hover{background:#f0c993;color:#101820}
+.workspace-owner-form #ownerAssignmentStatus{grid-column:1/-1;min-height:18px;margin:0;color:var(--sea);font-size:11px}
+@media(max-width:760px){.workspace-owner-form{grid-template-columns:1fr}.workspace-owner-form #ownerAssignmentStatus{grid-column:auto}}
 .step-bar span:after{content:"";position:absolute;inset:0 0 0 auto;width:24px;background:linear-gradient(90deg,transparent,#fff9);filter:blur(2px);animation:progress-glint .72s ease-out both}
 @keyframes progress-fill{from{transform:scaleX(.02);filter:brightness(1.65)}to{transform:scaleX(1);filter:brightness(1)}}
 @keyframes progress-glint{from{opacity:.9;transform:translateX(-18px)}to{opacity:0;transform:translateX(8px)}}

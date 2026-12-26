@@ -21,6 +21,7 @@ Z:50分以上
     ['音樂', '音樂專業', 'Adobe Audition'],
     ['Discord機器人', 'Disocrd機器人專業', '任意代理網站/Visual Studio Code'],
     ['網站設計', '網站設計專業', '任意代理網站/Visual Studio Code'],
+    ['軟體設計', '軟體設計專業', '系統架構與程式設計'],
     ['測試員', '測試員', 'Roblox']
   ],
   levels: ['B:基礎', 'A:了解', 'Q:精熟', 'Z:專業'],

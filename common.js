@@ -16,7 +16,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.14';
+const SITE_VERSION = 'v0.0.15';
 const isMaintenancePage=document.body.dataset.maintenancePage==='true';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;

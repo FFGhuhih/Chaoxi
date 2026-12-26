@@ -1,12 +1,15 @@
 (function(){
   const D=window.SL_BASELINE;
+  const onboardingMode=new URLSearchParams(location.search).get('mode')==='onboarding';
+  const onboarding=window.SL_ONBOARDING;
   const panel=document.querySelector('#examPanel');
   const levels=D.levels;
   const categoryNames=D.categories.map(c=>c[0]);
+  if(D.skillBanks)D.skillBanks['軟體設計']=Object.fromEntries(D.levels.map(level=>[level,onboarding?.questions||[]]));
   const testMode=Boolean(window.chaoxiTestMode?.active);
   const quizStorage=testMode?sessionStorage:localStorage;
-  const draftKey=testMode?'chaoxi-test-baseline-draft':'chaoxi-baseline-draft';
-  const submissionKey=testMode?'chaoxi-test-baseline-submission':'chaoxi-baseline-submission';
+  const draftKey=testMode?`chaoxi-test-${onboardingMode?'onboarding':'baseline'}-draft`:`chaoxi-${onboardingMode?'onboarding':'baseline'}-draft`;
+  const submissionKey=testMode?`chaoxi-test-${onboardingMode?'onboarding':'baseline'}-submission`:`chaoxi-${onboardingMode?'onboarding':'baseline'}-submission`;
   const savedDraft=quizStorage.getItem(draftKey);
   let data=savedDraft?JSON.parse(savedDraft):{answers:{}};
   ['email','robloxId','discordId','examCode'].forEach(key=>delete data[key]);
@@ -15,7 +18,8 @@
   const OPENS_AT='2026-12-11T10:00:00.000Z';
   let stage='checking-access', questionSet=[], questionIndex=0, gateTimer=null;
   const backStack=[];
-  document.querySelector('#examRules').textContent=D.rules;
+  document.querySelector('#examRules').textContent=onboardingMode?onboarding.rules:D.rules;
+  if(onboardingMode){document.querySelector('#examEyebrow').textContent='SL DEVELOPER ONBOARDING';document.querySelector('#examTitle').textContent='開發入職測驗';document.querySelector('#examIntroNote').textContent='本測驗不分等級，每個帳號僅能作答一次；答對 15 題以上為通過。';}
 
   function shuffle(items){
     const result=[...items];
@@ -52,7 +56,7 @@
       return;
     }
     if(stage==='login-required'){
-      panel.innerHTML=`<div class="exam-meta"><span>登入工作室帳號</span><span>開始前請先登入</span></div><h2>登入後才能進行測驗</h2><p class="exam-note">請使用 Discord 登入。完成登入後即可選擇專業與等級。</p><div class="exam-error" id="examError"></div><div class="exam-controls"><a class="primary" href="../index.html">返回測驗目錄</a><button class="primary" type="button" id="requiredLogin">登入並繼續</button></div>`;
+      panel.innerHTML=`<div class="exam-meta"><span>登入工作室帳號</span><span>開始前請先登入</span></div><h2>登入後才能進行測驗</h2><p class="exam-note">請使用 Discord 登入。完成登入後即可${onboardingMode?'開始入職測驗':'選擇專業與等級'}。</p><div class="exam-error" id="examError"></div><div class="exam-controls"><a class="primary" href="../index.html">返回測驗目錄</a><button class="primary" type="button" id="requiredLogin">登入並繼續</button></div>`;
       panel.querySelector('#requiredLogin').addEventListener('click',()=>document.querySelector('#loginOpen')?.click());
       return;
     }
@@ -72,18 +76,23 @@
       if(!data.choiceOrders)data.choiceOrders={};
       if(!data.choiceOrders[key])data.choiceOrders[key]=shuffle(q[1]);
       const options=data.choiceOrders[key];
-      panel.innerHTML=`<div class="exam-meta"><span>${escapeHtml(data.category)} · ${escapeHtml(data.rank)}</span><span>${questionIndex+1} / ${questionSet.length}</span></div><div class="step-bar"><span style="width:${Math.round((questionIndex+1)/questionSet.length*100)}%"></span></div><h2 class="exam-question">${escapeHtml(q[0])}</h2>${choiceMarkup('skillAnswer',options,data.answers[key])}${controls(questionIndex?'上一題':'返回階級',questionIndex===questionSet.length-1?'前往規則與協議':'下一題')}`;
+      panel.innerHTML=`<div class="exam-meta"><span>${escapeHtml(data.category)} · ${escapeHtml(onboardingMode?'不分級':data.rank)}</span><span>${questionIndex+1} / ${questionSet.length}</span></div><div class="step-bar"><span style="width:${Math.round((questionIndex+1)/questionSet.length*100)}%"></span></div><h2 class="exam-question">${escapeHtml(q[0])}</h2>${choiceMarkup('skillAnswer',options,data.answers[key])}${controls(questionIndex?'上一題':(onboardingMode?'離開測驗':'返回階級'),questionIndex===questionSet.length-1?'前往規則與協議':'下一題')}`;
       panel.querySelector('#backButton').onclick=()=>{if(questionIndex){questionIndex--;render()}else goBack()};
       panel.querySelector('#nextButton').onclick=()=>{const value=selectedValue('skillAnswer');if(!value){error('請選擇一個答案。');return}data.answers[key]=value;if(questionIndex<questionSet.length-1){questionIndex++;render()}else move('agreement')};return;
     }
     if(stage==='agreement'){
-      panel.innerHTML=`<div class="exam-meta"><span>閱讀指南與協議</span><span>最後確認</span></div><div class="step-bar"><span style="width:94%"></span></div><h2>指南與協議</h2><div class="policy-block">${escapeHtml(D.agreement)}</div><p class="exam-note">協議提醒：依表單說明，倒數第二題請選擇「其他」並填寫「不同意」；最後一題末尾加上「同意」。</p><h3 class="exam-question">你是否同意我們發配任務?(可自行申請任務)</h3>${choiceMarkup('taskConsent',['同意','不同意','其他'],data.taskConsent)}<label class="form-field" id="otherWrap" style="margin-top:10px;${data.taskConsent==='其他'?'':'display:none'}">其他內容<input class="other-entry" id="otherConsent" value="${escapeAttr(data.otherConsent||'')}" placeholder="請輸入"></label><h3 class="exam-question">你是否了解並接受以上條款/規則?</h3><label class="form-field"><input id="termsCheck" type="text" value="${escapeAttr(data.termsCheck||'')}" placeholder="請依表單要求填寫閱讀檢查文字" required></label>${controls('返回','提交測驗')}`;
-      panel.querySelectorAll('input[name="taskConsent"]').forEach(input=>input.addEventListener('change',()=>{data.taskConsent=input.value;panel.querySelector('#otherWrap').style.display=input.value==='其他'?'grid':'none'}));
+      const policyText=onboardingMode?onboarding.rules:D.agreement;
+      const consentPrompt=onboardingMode?'我確認本次答案均由本人獨立完成，未使用人工智慧工具、自動寫作助理或他人協助。':'你是否同意我們發配任務?(可自行申請任務)';
+      const consentOptions=onboardingMode?['確認','不同意']:['同意','不同意','其他'];
+      panel.innerHTML=`<div class="exam-meta"><span>閱讀指南與協議</span><span>最後確認</span></div><div class="step-bar"><span style="width:94%"></span></div><h2>指南與協議</h2><div class="policy-block">${escapeHtml(policyText)}</div>${onboardingMode?'<p class="exam-note">作答前請再次確認獨立完成聲明。</p>':'<p class="exam-note">協議提醒：依表單說明，倒數第二題請選擇「其他」並填寫「不同意」；最後一題末尾加上「同意」。</p>'}<h3 class="exam-question">${consentPrompt}</h3>${choiceMarkup('taskConsent',consentOptions,data.taskConsent)}${onboardingMode?'':`<label class="form-field" id="otherWrap" style="margin-top:10px;${data.taskConsent==='其他'?'':'display:none'}">其他內容<input class="other-entry" id="otherConsent" value="${escapeAttr(data.otherConsent||'')}" placeholder="請輸入"></label>`}<h3 class="exam-question">${onboardingMode?'請輸入「本人確認」完成最後確認。':'你是否了解並接受以上條款/規則?'}</h3><label class="form-field"><input id="termsCheck" type="text" value="${escapeAttr(data.termsCheck||'')}" placeholder="${onboardingMode?'本人確認':'請依表單要求填寫閱讀檢查文字'}" required></label>${controls('返回','提交測驗')}`;
+      panel.querySelectorAll('input[name="taskConsent"]').forEach(input=>input.addEventListener('change',()=>{data.taskConsent=input.value;const other=panel.querySelector('#otherWrap');if(other)other.style.display=input.value==='其他'?'grid':'none'}));
       wireControls(async()=>{
         data.taskConsent=selectedValue('taskConsent');
         data.otherConsent=panel.querySelector('#otherConsent')?.value.trim()||'';
         data.termsCheck=panel.querySelector('#termsCheck').value.trim();
         if(!data.taskConsent){error('請回答是否同意任務分配。');return}
+        if(onboardingMode&&data.taskConsent!=='確認'){error('需確認你是獨立完成本次作答，才能提交入職測驗。');return}
+        if(onboardingMode&&data.termsCheck!=='本人確認'){error('請輸入「本人確認」完成最後確認。');return}
         if(data.taskConsent==='其他'&&!data.otherConsent){error('請填寫「其他」內容。');return}
         if(!data.termsCheck){error('請完成最後的閱讀檢查。');return}
         const submitButton=panel.querySelector('#nextButton');
@@ -101,6 +110,7 @@
             body:{
               category:data.category,
               level:data.rank,
+              quiz_type:onboardingMode?'developer_onboarding':'developer_baseline',
               answers:submittedAnswers,
               task_consent:data.taskConsent,
               other_consent:data.otherConsent,
@@ -125,6 +135,7 @@
           data.attemptId=result.attempt_id;
           data.score=result.score;
           data.correctCount=result.correct_count;
+          data.passed=result.passed;
           data.sheetSynced=result.sheet_synced;
           quizStorage.setItem(submissionKey,JSON.stringify(data));
           quizStorage.removeItem(draftKey);
@@ -132,7 +143,7 @@
             const secure=location.protocol==='https:'?'; Secure':'';
             document.cookie=`chaoxi-baseline-completed=1; Max-Age=2592000; Path=/; SameSite=Lax${secure}`;
           }
-          location.href='result.html';
+          location.href=`result.html${onboardingMode?'?mode=onboarding':''}`;
         }catch(err){
           error(err.message||'提交失敗，請稍後再試。');
           submitButton.disabled=false;
@@ -184,17 +195,21 @@
     try{
       const client=window.chaoxiSupabase;
       if(!client)throw new Error('測驗服務尚未載入。');
-      const {data:gate,error:gateError}=await client.functions.invoke('admin-api',{body:{action:'quizStatus'}});
+      const {data:gate,error:gateError}=await client.functions.invoke('admin-api',{body:{action:'quizStatus',quiz_type:onboardingMode?'developer_onboarding':'developer_baseline'}});
       if(gateError||gate?.error)throw new Error(gate?.error||gateError?.message||'無法確認測驗資格。');
+      if(gate?.block_reason==='already_used'){
+        panel.innerHTML='<div class="exam-meta"><span>作答資格</span><span>已完成</span></div><h2>此入職測驗只能作答一次</h2><p class="exam-note">系統已找到此帳號的入職測驗紀錄。請洽南迴管理員查看結果。</p><div class="exam-controls"><a class="primary quiz-strong-cta" href="../index.html">回到測驗目錄</a></div>';stage='used-gate';return;
+      }
       if(gate?.block_reason==='cooldown'&&gate.next_available_at){
         showAccessGate('cooldown',Date.parse(gate.next_available_at));return;
       }
       if(!gate?.can_start&&gate?.block_reason==='not_open'){
         showAccessGate('schedule',Date.parse(gate.opens_at||OPENS_AT));return;
       }
-      stage='category';render();
+      if(onboardingMode){data.category=onboarding.category;data.rank=onboarding.level;data.integrityEvents=[];startQuestions(onboarding.questions)}else{stage='category';render()}
     }catch(error){
       if(now<opensAt){showAccessGate('schedule',opensAt);return}
+      if(onboardingMode){stage='access-error';panel.innerHTML=`<div class="exam-meta"><span>測驗資格確認</span><span>暫時無法使用</span></div><h2>無法確認一次作答資格</h2><p class="exam-note">${escapeHtml(error.message||'請重新整理後再試。')}</p><div class="exam-controls"><button class="primary quiz-strong-cta" type="button" id="retryAccess">重新確認</button><a class="secondary" href="../index.html">回到測驗目錄</a></div>`;panel.querySelector('#retryAccess').onclick=resolveEntryStage;return}
       stage='category';render();
     }
   }
