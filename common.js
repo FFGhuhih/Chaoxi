@@ -16,7 +16,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.11';
+const SITE_VERSION = 'v0.0.12';
 const isMaintenancePage=document.body.dataset.maintenancePage==='true';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
@@ -269,6 +269,104 @@ function getDiscordAccount(user){
     : '';
   return {name:String(name),id:String(id),avatar};
 }
+let identityCardModal=null;
+let identityCardRenderer=null;
+let identityCardModulePromise=null;
+let identityCardGeneration=0;
+let identityCardReturnFocus=null;
+function ensureIdentityCardModal(){
+  if(identityCardModal)return identityCardModal;
+  const modal=document.createElement('div');
+  modal.id='identityCardModal';
+  modal.className='identity-card-backdrop hidden';
+  modal.innerHTML='<section class="identity-card-dialog" role="dialog" aria-modal="true" aria-labelledby="identityCardTitle"><button type="button" class="identity-card-close" aria-label="關閉身分牌">×</button><div class="identity-card-art"><canvas class="identity-card-canvas" aria-label="會隨指標移動呈現彩虹全息浮雕的身分牌圖案"></canvas><span class="identity-card-art-caption">CHAOXI STUDIO · HOLOGRAPHIC ID</span></div><div class="identity-card-details"><p class="eyebrow">CHAOXI STUDIO · IDENTITY</p><h2 id="identityCardTitle">身分牌</h2><div class="identity-card-person"><img class="identity-card-avatar" alt="" referrerpolicy="no-referrer"><div><strong class="identity-card-name"></strong><span class="identity-card-account"></span></div></div><section class="identity-card-role-section" aria-labelledby="identityCardRoleLabel"><h3 id="identityCardRoleLabel">網站身分</h3><div class="identity-card-roles" aria-live="polite"></div></section><p class="identity-card-note">身分資料來自目前登入的工作室帳號。</p><p class="identity-card-render-status" role="status">全息圖載入中…</p></div></section>';
+  document.body.append(modal);
+  identityCardModal=modal;
+  const close=()=>closeIdentityCard();
+  modal.querySelector('.identity-card-close').addEventListener('click',close);
+  modal.addEventListener('click',event=>{if(event.target===modal)close()});
+  modal.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();close();return}
+    if(event.key!=='Tab')return;
+    const focusable=[...modal.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')];
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable.at(-1);
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+  window.addEventListener('pagehide',closeIdentityCard,{once:true});
+  return modal;
+}
+function closeIdentityCard(){
+  if(!identityCardModal)return;
+  identityCardGeneration++;
+  identityCardModal.classList.add('hidden');
+  document.body.classList.remove('identity-card-open');
+  identityCardRenderer?.dispose();
+  identityCardRenderer=null;
+  if(identityCardReturnFocus instanceof HTMLElement)identityCardReturnFocus.focus();
+}
+function identityRoleLabel(role){
+  return ({owner:'擁有者',developer:'開發者',chief_admin:'首席管理員',admin:'管理員',tester:'測試員',visitor:'訪客',user:'訪客'})[role]||String(role);
+}
+async function openIdentityCard(){
+  const user=window.chaoxiAuthUser;
+  if(!user)return;
+  const modal=ensureIdentityCardModal();
+  const account=getDiscordAccount(user);
+  identityCardReturnFocus=document.activeElement;
+  const generation=++identityCardGeneration;
+  modal.querySelector('.identity-card-name').textContent=account.name;
+  modal.querySelector('.identity-card-account').textContent='Discord ID · '+account.id;
+  const avatar=modal.querySelector('.identity-card-avatar');
+  avatar.src=account.avatar||'';
+  avatar.hidden=!account.avatar;
+  avatar.onerror=()=>{avatar.hidden=true};
+  const roleContainer=modal.querySelector('.identity-card-roles');
+  roleContainer.replaceChildren();
+  const loading=document.createElement('span');
+  loading.className='identity-card-role';
+  loading.textContent='讀取身分中';
+  roleContainer.append(loading);
+  const status=modal.querySelector('.identity-card-render-status');
+  status.textContent='全息圖載入中…';
+  modal.classList.remove('hidden');
+  document.body.classList.add('identity-card-open');
+  modal.querySelector('.identity-card-close').focus();
+  try{
+    const result=await authClient.functions.invoke('admin-api',{body:{action:'myRole'}});
+    if(generation!==identityCardGeneration||window.chaoxiAuthUser?.id!==user.id)return;
+    const roles=Array.isArray(result.data?.roles)?result.data.roles:(result.data?.role?[result.data.role]:[]);
+    const unique=[...new Set(roles.map(String))];
+    roleContainer.replaceChildren();
+    (unique.length?unique:['visitor']).forEach(role=>{
+      const chip=document.createElement('span');
+      chip.className='identity-card-role';
+      chip.textContent=identityRoleLabel(role);
+      roleContainer.append(chip);
+    });
+  }catch(error){
+    console.warn('身分牌角色載入失敗：',error);
+    roleContainer.replaceChildren();
+    const chip=document.createElement('span');
+    chip.className='identity-card-role';
+    chip.textContent='訪客';
+    roleContainer.append(chip);
+  }
+  try{
+    identityCardModulePromise ||= import(new URL('holographic-card.bundle.js',SITE_URL).href).catch(error=>{identityCardModulePromise=null;throw error});
+    const module=await identityCardModulePromise;
+    if(generation!==identityCardGeneration||modal.classList.contains('hidden'))return;
+    const canvas=modal.querySelector('.identity-card-canvas');
+    identityCardRenderer=module.mountHolographicCard(canvas);
+    await identityCardRenderer.ready;
+    if(generation===identityCardGeneration)status.textContent='移動指標或在卡片上滑動，查看全息浮雕。';
+  }catch(error){
+    if(generation!==identityCardGeneration)return;
+    console.warn('全息身分牌無法啟動：',error);
+    status.textContent='此瀏覽器目前無法啟動 WebGPU 全息效果，帳號與身分資料仍可查看。';
+  }
+}
 function syncLoginButton(){
   const button=$('#loginOpen');
   if(!button)return;
@@ -279,10 +377,14 @@ function syncLoginButton(){
   let info=$('#accountInfo');
   if(!signedIn){info?.remove();return}
   if(!info){
-    info=document.createElement('span');
+    info=document.createElement('button');
+    info.type='button';
     info.id='accountInfo';
-    info.className='account-meta';
-    info.setAttribute('aria-label','已登入的 Discord 帳號');
+    info.className='account-meta identity-card-trigger';
+    info.setAttribute('aria-label','查看身分牌');
+    info.title='查看身分牌';
+    info.setAttribute('aria-haspopup','dialog');
+    info.addEventListener('click',openIdentityCard);
     const avatarNode=document.createElement('img');
     avatarNode.className='account-avatar';
     avatarNode.alt='';

@@ -7,9 +7,12 @@ export default defineConfig({
     outDir: 'dist',
     codeSplitting: false,
     lib: {
-      entry: 'src/ocean-background.ts',
+      entry: {
+        'ocean-background': 'src/ocean-background.ts',
+        'holographic-card': 'src/holographic-card.ts',
+      },
       formats: ['es'],
-      fileName: () => 'ocean-background.bundle.js',
+      fileName: (_format, entryName) => `${entryName}.bundle.js`,
     },
   },
 });

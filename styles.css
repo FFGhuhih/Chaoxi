@@ -605,6 +605,33 @@ body.role-editor-open{overflow:hidden}.role-editor-overlay{position:fixed!import
 .auth-has-error .auth-complete-card{border-color:#d58b7d44}
 @media(max-width:600px){.auth-complete-shell{width:100vw;min-width:0;padding:48px 18px 78px}.auth-complete-art{width:120vw;height:58svh;top:44%}.auth-complete-art>img:first-of-type{width:145px}.auth-coastline{bottom:14%;width:106%}.auth-complete-card{width:calc(100vw - 36px);max-width:520px;padding:30px 22px}.auth-spark-one{left:18%}.auth-spark-two{right:15%}}
 @media(prefers-reduced-motion:reduce){.auth-complete-page::after,.auth-complete-art>img:first-of-type,.auth-coastline,.auth-orbit,.auth-spark,.auth-complete-card,.auth-user,.auth-progress span{animation:none!important}.auth-progress span{width:100%}}
+/* Click the signed-in account chip to view its interactive holographic identity card. */
+.account-area .identity-card-trigger{appearance:none;-webkit-appearance:none;text-align:left;cursor:pointer;font-family:inherit;transition:border-color .2s,background .2s,transform .2s}
+.account-area .identity-card-trigger:hover,.account-area .identity-card-trigger:focus-visible{border-color:#9bc8c877;background:#172633;transform:translateY(-1px)}
+.identity-card-backdrop{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:22px;background:#03070bd9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.identity-card-dialog{position:relative;display:grid;grid-template-columns:minmax(245px,.92fr) minmax(280px,1fr);align-items:center;gap:clamp(22px,4vw,54px);width:min(850px,100%);max-height:min(92dvh,760px);overflow:auto;padding:clamp(22px,4vw,44px);border:1px solid #d5faff35;border-radius:20px;background:radial-gradient(ellipse at 0 0,#29404c99,transparent 54%),linear-gradient(145deg,#111b24,#0b1118 72%);box-shadow:0 36px 120px #000b,0 0 50px #7af0ff0c}
+.identity-card-close{position:absolute;top:13px;right:13px;z-index:2;display:grid;width:38px;height:38px;place-items:center;border:1px solid #ffffff27;border-radius:10px;background:#09121bcc;color:#eef5f5;font-size:25px;line-height:1}
+.identity-card-close:hover{border-color:#e6b77e99;color:var(--gold)}
+.identity-card-art{position:relative;width:min(100%,350px);aspect-ratio:1024/1456;justify-self:center;overflow:hidden;border:1px solid #cceaff45;border-radius:23px;background:#090a0c;box-shadow:0 20px 55px #0008,0 0 28px #bb6cff19}
+.identity-card-canvas{display:block;width:100%;height:100%;touch-action:none}
+.identity-card-art-caption{position:absolute;right:11%;bottom:5%;color:#e5f6ffad;font:7px var(--mono);letter-spacing:.16em;pointer-events:none}
+.identity-card-details{min-width:0;padding:18px 8px 18px 0}
+.identity-card-details>.eyebrow{margin:0 0 10px;font-size:9px}
+.identity-card-details>h2{margin:0 0 22px;font:500 clamp(31px,5vw,43px) var(--serif);letter-spacing:.02em}
+.identity-card-person{display:flex;align-items:center;gap:14px;min-width:0;padding:16px;border:1px solid #ffffff17;border-radius:13px;background:linear-gradient(135deg,#1a2932,#111922)}
+.identity-card-avatar{width:58px;height:58px;flex:0 0 58px;border:1px solid #b6eaff72;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 35% 30%,#8af1eb,#516c85 38%,#1c2534 72%)}
+.identity-card-person>div{display:grid;gap:5px;min-width:0}
+.identity-card-name{overflow-wrap:anywhere;color:#f4f0e8;font-size:17px;font-weight:600}
+.identity-card-account{overflow-wrap:anywhere;color:#91a4ad;font:9px/1.5 var(--mono)}
+.identity-card-role-section{margin-top:24px}
+.identity-card-role-section h3{margin:0 0 10px;color:#a8b8c0;font:9px var(--mono);letter-spacing:.12em}
+.identity-card-roles{display:flex;flex-wrap:wrap;gap:8px}
+.identity-card-role{display:inline-flex;align-items:center;min-height:32px;padding:5px 11px;border:1px solid #96e9e84a;border-radius:999px;background:linear-gradient(115deg,#9cf1ec17,#db7dff13);color:#d8f4f1;font-size:11px}
+.identity-card-note{margin:22px 0 0;color:#8a9aa3;font-size:10px;line-height:1.8}
+.identity-card-render-status{min-height:2.8em;margin:12px 0 0;color:#99babc;font-size:10px;line-height:1.7}
+body.identity-card-open{overflow:hidden}
+@media(max-width:650px){.identity-card-backdrop{padding:10px}.identity-card-dialog{grid-template-columns:minmax(0,1fr);gap:12px;width:min(470px,100%);max-height:96dvh;padding:20px 18px 18px;border-radius:16px}.identity-card-art{width:min(42dvh,235px);min-width:190px}.identity-card-details{padding:7px 3px 3px}.identity-card-details>.eyebrow{font-size:8px}.identity-card-details>h2{margin-bottom:12px;font-size:29px}.identity-card-person{padding:11px}.identity-card-avatar{width:45px;height:45px;flex-basis:45px}.identity-card-name{font-size:14px}.identity-card-role-section{margin-top:15px}.identity-card-note{margin-top:14px}.identity-card-render-status{min-height:1.8em;margin-top:7px}}
+@media(prefers-reduced-motion:reduce){.account-area .identity-card-trigger{transition:none}}
 @media(max-width:760px){
  .portal-header .portal-actions{position:static!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;z-index:auto!important;align-self:center!important;justify-self:end!important;margin:0!important}
  .portal-header .portal-actions .account-area{max-width:58vw}
