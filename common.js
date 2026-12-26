@@ -16,7 +16,7 @@ const AUTH_REDIRECT_ONCE_KEY = 'chaoxi-auth-redirect-once';
 const DISCORD_PROVIDER_TOKEN_PREFIX='chaoxi-discord-provider-token:';
 const DISCORD_PROVIDER_TOKEN_MAX_AGE=7*24*60*60*1000;
 const OWNER_DISCORD_ID = '1091014946554400829';
-const SITE_VERSION = 'v0.0.12';
+const SITE_VERSION = 'v0.0.13';
 const isMaintenancePage=document.body.dataset.maintenancePage==='true';
 document.querySelectorAll('.site-footer').forEach(footer=>{
   if(footer.querySelector('.site-version'))return;
@@ -279,7 +279,7 @@ function ensureIdentityCardModal(){
   const modal=document.createElement('div');
   modal.id='identityCardModal';
   modal.className='identity-card-backdrop hidden';
-  modal.innerHTML='<section class="identity-card-dialog" role="dialog" aria-modal="true" aria-labelledby="identityCardTitle"><button type="button" class="identity-card-close" aria-label="關閉身分牌">×</button><div class="identity-card-art"><canvas class="identity-card-canvas" aria-label="會隨指標移動呈現彩虹全息浮雕的身分牌圖案"></canvas><span class="identity-card-art-caption">CHAOXI STUDIO · HOLOGRAPHIC ID</span></div><div class="identity-card-details"><p class="eyebrow">CHAOXI STUDIO · IDENTITY</p><h2 id="identityCardTitle">身分牌</h2><div class="identity-card-person"><img class="identity-card-avatar" alt="" referrerpolicy="no-referrer"><div><strong class="identity-card-name"></strong><span class="identity-card-account"></span></div></div><section class="identity-card-role-section" aria-labelledby="identityCardRoleLabel"><h3 id="identityCardRoleLabel">網站身分</h3><div class="identity-card-roles" aria-live="polite"></div></section><p class="identity-card-note">身分資料來自目前登入的工作室帳號。</p><p class="identity-card-render-status" role="status">全息圖載入中…</p></div></section>';
+  modal.innerHTML='<section class="identity-card-dialog" role="dialog" aria-modal="true" aria-labelledby="identityCardTitle"><button type="button" class="identity-card-close" aria-label="關閉身分牌">×</button><header class="identity-card-heading"><p class="eyebrow">CHAOXI STUDIO · IDENTITY</p><h2 id="identityCardTitle">身分牌</h2></header><div class="identity-card-art"><canvas class="identity-card-canvas" aria-hidden="true"></canvas><div class="identity-card-printed" aria-label="身分牌資料"><div class="identity-card-printed-person"><img class="identity-card-avatar" alt="" referrerpolicy="no-referrer"><div><span class="identity-card-printed-label">CARD HOLDER</span><strong class="identity-card-name"></strong><span class="identity-card-account"></span></div></div><section class="identity-card-roles" aria-label="網站身分" aria-live="polite"></section></div></div><p class="identity-card-render-status" role="status">全息圖載入中…</p></section>';
   document.body.append(modal);
   identityCardModal=modal;
   const close=()=>closeIdentityCard();
